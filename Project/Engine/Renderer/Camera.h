@@ -88,6 +88,30 @@ public:
 
 	void SetFovY(float fovY) { fovY_ = fovY; };
 	float GetFovY() { return fovY_; };
+
+	/// <summary>
+	/// UI座標(スプライトと同じ座標系. 原点などはスプライト用カメラの設定を加味する)を
+	/// 高さ posY の水平面(y = posY)に投影した3D座標を返す.
+	/// 視線が平面と交わらない場合は isHit に false を入れ, カメラ位置の真下/真上(y = posY)を返す.
+	/// </summary>
+	Vector3 UIToWorld(const Vector2& uiPosition, float posY, bool* isHit = nullptr);
+
+	/// <summary>
+	/// 3D座標をUI座標(スプライトと同じ座標系)に変換する.
+	/// カメラの後ろにある場合は isInFront に false が入る(返り値は参考値).
+	/// </summary>
+	Vector2 WorldToUI(const Vector3& worldPosition, bool* isInFront = nullptr);
+
+	/// <summary>
+	/// ゲーム画面のピクセル座標(左上(0,0) 〜 右下(ウィンドウサイズ))をUI座標に変換する.
+	/// </summary>
+	/// マウス位置のUI座標は InputManager::GetMouseUIPos を使う.
+	Vector2 ScreenToUI(const Vector2& screenPosition);
+private:
+	// UI座標 → NDC の行列(スプライトの描画で使っている ビュー * 正射影).
+	Matrix4x4 GetUIToNDCMatrix();
+	// ワールド → NDC の行列(3Dの描画で使っている ビュー * 透視投影).
+	Matrix4x4 GetWorldToNDCMatrix();
 private:
 	void DebugDraw();
 

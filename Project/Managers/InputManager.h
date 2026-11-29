@@ -237,6 +237,19 @@ public:
 
 	Vector2 GetMousePos() const { return mouse_.GetPos(); }
 
+	/// <summary>
+	/// マウス位置をゲーム画面のピクセル座標(左上(0,0) 〜 右下(ウィンドウサイズ))で返す.
+	/// ImGuiがある時は "Game"画面の表示位置・サイズを加味する.
+	/// マウスがゲーム画面の外にある場合は isInScreen に false が入る(返り値は画面外の座標).
+	/// </summary>
+	Vector2 GetMouseScreenPos(bool* isInScreen = nullptr) const;
+
+	/// <summary>
+	/// マウス位置をUI座標(スプライトと同じ座標系)で返す.
+	/// マウスがゲーム画面の外にある場合は isInScreen に false が入る(返り値は画面外の座標).
+	/// </summary>
+	Vector2 GetMouseUIPos(bool* isInScreen = nullptr) const;
+
 	float GetMouseWheel() const { return mouse_.GetWheel();}
 
 	// Lスティックの向き.

@@ -196,6 +196,16 @@ void GameScene::Draw() {
 
 	ProjectileManager::GetInstance()->Draw();
 
+	Renderer::GetInstance()->DrawBox(
+		Transform::GetInitialValue(
+			{1.0f,1.0f,1.0f},
+			{0.0f,0.0f,0.0f},
+			groundPos
+		),
+		"white_template",
+		{1.0f,1.0f,1.0f,1.0f}
+	);
+
 	player_->InspectorUpdate();
 	player_->Draw();
 

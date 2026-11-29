@@ -43,7 +43,7 @@ private:
 	void TutorialUpdate();
 	void TutorialDraw();
 private:
-
+	Vector3 groundPos;
 	float tutorialTimer_;
 	float tutorialTimerMax_ = 1.0f;
 

@@ -395,6 +395,71 @@ Matrix4x4 Camera::GetVPVMatrix(Matrix4x4 matrix) {
 	return GetWorldViewProjectionMatrix(matrix) * Matrix4x4::MakeViewportMatrix(viewportLeftTop_, windowWidth_, windowHeight_, minDepth_, maxDepth_);
 }
 
+Matrix4x4 Camera::GetUIToNDCMatrix() {
+	// スプライトの描画と同じ行列(ワールド行列を単位行列にしたもの).
+	return GetWorldViewProjectionMatrixSprite(Matrix4x4::MakeAffineMatrix({ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, { 0.0f,0.0f,0.0f }));
+}
+
+Matrix4x4 Camera::GetWorldToNDCMatrix() {
+	// 3Dの描画と同じ行列(ワールド行列を単位行列にしたもの).
+	return GetWorldViewProjectionMatrix(Matrix4x4::MakeAffineMatrix({ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, { 0.0f,0.0f,0.0f }));
+}
+
+Vector3 Camera::UIToWorld(const Vector2& uiPosition, float posY, bool* isHit) {
+	// UI座標 → NDC.
+	Vector3 ndc = GetUIToNDCMatrix().MatrixTransform({ uiPosition.x,uiPosition.y,0.0f });
+
+	// NDC → ワールド(ニアクリップ面とファークリップ面の点を求めて視線を作る).
+	Matrix4x4 inverseVP = GetWorldToNDCMatrix().Inverse();
+	Vector3 nearPos = inverseVP.MatrixTransform({ ndc.x,ndc.y,0.0f });
+	Vector3 farPos = inverseVP.MatrixTransform({ ndc.x,ndc.y,1.0f });
+	Vector3 direction = farPos - nearPos;
+
+	// y = posY の平面との交点.
+	const float kEpsilon = 1.0e-6f;
+	if (std::fabs(direction.y) > kEpsilon) {
+		float t = (posY - nearPos.y) / direction.y;
+		if (t >= 0.0f) {
+			if (isHit) { *isHit = true; }
+			return nearPos + direction * t;
+		}
+	}
+
+	// 平面と交わらない(平行 or カメラの後ろ側で交わる).
+	if (isHit) { *isHit = false; }
+	return { nearPos.x,posY,nearPos.z };
+}
+
+Vector2 Camera::WorldToUI(const Vector3& worldPosition, bool* isInFront) {
+	// カメラの前にあるか(ビュー空間のzが正なら前).
+	Vector3 viewPos = matrix_.Inverse().MatrixTransform(worldPosition);
+	if (isInFront) { *isInFront = viewPos.z > 0.0f; }
+
+	// ビュー空間でニアクリップより手前だと w が0や負になるので, 参考値としてニアクリップ上に寄せて計算する.
+	Vector3 target = worldPosition;
+	if (viewPos.z < nearClip_) {
+		viewPos.z = nearClip_;
+		target = matrix_.MatrixTransform(viewPos);
+	}
+
+	// ワールド → NDC.
+	Vector3 ndc = GetWorldToNDCMatrix().MatrixTransform(target);
+
+	// NDC → UI座標.
+	Vector3 ui = GetUIToNDCMatrix().Inverse().MatrixTransform({ ndc.x,ndc.y,0.0f });
+	return { ui.x,ui.y };
+}
+
+Vector2 Camera::ScreenToUI(const Vector2& screenPosition) {
+	// ゲーム画面のピクセル座標 → NDC(3Dの描画と同じビューポート行列の逆).
+	Matrix4x4 inverseViewport = Matrix4x4::MakeViewportMatrix(viewportLeftTop_, windowWidth_, windowHeight_, minDepth_, maxDepth_).Inverse();
+	Vector3 ndc = inverseViewport.MatrixTransform({ screenPosition.x,screenPosition.y,minDepth_ });
+
+	// NDC → UI座標.
+	Vector3 ui = GetUIToNDCMatrix().Inverse().MatrixTransform({ ndc.x,ndc.y,0.0f });
+	return { ui.x,ui.y };
+}
+
 void Camera::ChangeCameraMode() {
 #ifdef _DEBUG
 
