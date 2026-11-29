@@ -1,11 +1,8 @@
 #pragma once
 #include "Satlib.h"
 enum class BulletType {
+	kPlayer,
 	kNormal,
-	kBounce,
-	kSpike,
-	kSlowSpike,
-	kFire,
 };
 
 class Bullet :Collider{
@@ -29,6 +26,7 @@ private:
 	static void (Bullet::* pInitializeFunc[])();
 	static void (Bullet::* pUpdateFunc[])();
 
+	void PlayerInitialize();
 	void NormalInitialize();
 	void NormalUpdate();
 
@@ -51,9 +49,15 @@ private:
 
 	float lifeTimer_ = 0.0f;
 	float lifeTimeMax_ = 3.0f;
-	static inline float kBasicLifeTimeMax_ = 5.0f;
+	static inline float kBasicLifeTimeMax_ = 30.0f;
+
+	float damageCoolTimer_;
+	float damageCoolTimeMax_;
 
 	bool isActive_;
+
+	float currentHP_;
+	float maxHP_;
 
 	// NormalData
 	static inline float kModelRotateSpeed = Radian(90.0f);

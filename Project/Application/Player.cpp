@@ -83,7 +83,7 @@ void Player::Initialize() {
 	attackCollider_.SetParent(&transform_);
 	attackCollider_.SetRadius(3.0f);
 	attackCollider_.SetDebugColor({ 1.0f,1.0f,1.0f,1.0f });
-	attackCollider_.SetCollisionAttribute(CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionPlayerAttack));
+	attackCollider_.SetCollisionAttribute(CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionPlayerGraze));
 	attackCollider_.SetCollisionMask((
 		CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionEnemy) |
 		CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionEnemyAttack)
@@ -354,8 +354,11 @@ void Player::BehaviorRootUpdate() {
 	attackCollider_.SetDebugColor({ 1.0f,1.0f,1.0f,1.0f });
 	if (attackCollider_.GetOnCollision()) {
 		attackCollider_.SetOnCollision(false);
-		currentEXP_ += 1.0f;
+		currentEXP_ += static_cast<float>(attackCollider_.GetDamageType());
+		attackCollider_.SetDamageType(0);
 	}
+
+	
 
 	if (currentEXP_ >= maxEXP_) {
 		currentEXP_ = 0;
@@ -396,7 +399,7 @@ void Player::BehaviorRootUpdate() {
 						transform_.GetWorldPosition()
 					),
 					direction.Normalize() * 20.0f,
-					BulletType::kNormal,
+					BulletType::kPlayer,
 					CollisionAttributeName::kCollisionPlayerAttack,
 					10.0f,
 					3.0f,
@@ -440,7 +443,7 @@ void Player::BehaviorRootUpdate() {
 						transform_.GetWorldPosition()
 					),
 					direction.Normalize() * 20.0f,
-					BulletType::kNormal,
+					BulletType::kPlayer,
 					CollisionAttributeName::kCollisionPlayerAttack,
 					10.0f,
 					3.0f,
@@ -1034,10 +1037,8 @@ void Player::OnCollision([[maybe_unused]] Collider* other) {
 	}
 
 	//behaviorRequest_ = Behavior::kJump;
-	if (other->GetCollisionAttribute() == CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionEnemy)) {
-		if (isDash_) {
-			return;
-		}
+	if (other->GetCollisionAttribute() == CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionEnemyAttack)) {
+		other->SetActive(false);
 	}
 	Transform damageTransform = transform_;
 	damageTransform.translate += Random::GetInstance()->RandomVector3(-Vector3(colliderSize_.x / 2.0f, 0.5f, colliderSize_.z / 2.0f), Vector3(colliderSize_.x / 2.0f, 0.5f, colliderSize_.z / 2.0f));

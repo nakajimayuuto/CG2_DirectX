@@ -13,8 +13,12 @@ public:
 
 	void SpawnEnemy(const Vector3 position);
 
+	void SetTargetTransform(Transform* transform) { targetTransform_ = transform; };
+
 
 private:
 	std::vector<std::unique_ptr<IEnemy>> enemies_;
+
+	Transform* targetTransform_;
 };
 

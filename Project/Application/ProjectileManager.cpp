@@ -199,28 +199,25 @@ void ProjectileManager::CreateExplode(const Transform& transform, float radius, 
 	explodes.push_back(std::move(explode));
 }
 
-void ProjectileManager::CreateTutorialObstacle(const Vector3& position,TutorialObstaclesType type){
+void ProjectileManager::CreateTutorialObstacle(const Vector3& position, TutorialObstaclesType type) {
 	std::unique_ptr<TutorialObstacles> tutorial;
 	tutorial = std::make_unique<TutorialObstacles>();
-	tutorial->Initialize(Transform::GetInitialValue({ 1.0f,1.0f,1.0f },{0.0f,0.0f,0.0f},position), kCollisionEnemyAttack, 0.0f, 1.0f, type);
+	tutorial->Initialize(Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, position), kCollisionEnemyAttack, 0.0f, 1.0f, type);
 	tutorials.push_back(std::move(tutorial));
 }
 
 void (Bullet::* Bullet::pInitializeFunc[])() = {
+		&Bullet::PlayerInitialize,
 		&Bullet::NormalInitialize,
-		&Bullet::BounsInitialize,
-		&Bullet::SpikeInitialize,
-		&Bullet::SlowSpikeInitialize,
 };
 
 void (Bullet::* Bullet::pUpdateFunc[])() = {
 		&Bullet::NormalUpdate,
-		&Bullet::BounsUpdate,
-		&Bullet::SpikeUpdate,
-		&Bullet::SlowSpikeUpdate,
+		&Bullet::NormalUpdate,
 };
 
 void Bullet::Initialize(const Transform& transform, const Vector3& velocity, BulletType type, CollisionAttributeName colliderName, float damage, float damageCoolTime) {
+	colliderName;
 	transform_.scale = transform.scale;
 	transform_.rotate = transform.rotate;
 	transform_.translate = transform.GetWorldPosition();
@@ -233,14 +230,18 @@ void Bullet::Initialize(const Transform& transform, const Vector3& velocity, Bul
 	isActive_ = true;
 	colliderRadius_ = 0.4f;
 	colliderColor_ = { 1.0f,0.0f,0.0f,1.0f };
-	collisionAttribute_ = CollisionManager::GetInstance()->GetCollisionAttribute(colliderName);
-	collisionMask_ = 
+	collisionAttribute_ = CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionEnemy);
+	collisionMask_ =
 		CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionPlayer) |
-		CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionPlayerAttack);
+		CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionPlayerAttack) |
+		CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionPlayerGraze);
 	colliderDimensionType_ = ColliderDimensionType::k3D;
 	model_.Initialize(ModelManager::GetInstance()->GetModelInfo("bullet_crystal"));
 	model_.SetBlendMode(BlendMode::kNormal);
 	model_.SetLightingType(LightingType::kNone);
+
+	maxHP_ = 50.0f;
+	currentHP_ = maxHP_;
 
 	damage_ = damage;
 	damageCoolTime_ = damageCoolTime;
@@ -251,17 +252,19 @@ void Bullet::Update() {
 	lifeTimer_ += DeltaTime::GetInstance()->GetGameTime();
 	(this->*pUpdateFunc[static_cast<size_t>(type_)])();
 
-	if (lifeTimer_ >= lifeTimeMax_) {
-		switch (type_) {
-		case BulletType::kBounce:
-			if (diffusionAmount_ == 0) {
-				SoundManager::GetInstance()->SoundPlay("snd_explode_mini", 1.0f, 0.5f, kSoundEffect);
-			}
-			ProjectileManager::GetInstance()->CreateExplode(transform_, colliderRadius_ * 2.0f, kCollisionEnemyAttack, 15.0f, 3.0f);
-			break;
-		default:
-			break;
+	if (damageCoolTimer_ > 0.0f) {
+		damageCoolTimer_ -= DeltaTime::GetInstance()->GetGameTime();
+		if (damageCoolTimer_ <= 0.0f) {
+			damageCoolTimer_ = 0.0f;
 		}
+	}
+
+	if (currentHP_ <= 0.0f) {
+		isActive_ = false;
+	}
+
+	if (lifeTimer_ >= lifeTimeMax_) {
+
 		isActive_ = false;
 	}
 }
@@ -269,13 +272,39 @@ void Bullet::Update() {
 void Bullet::Draw() {
 	DrawCollider();
 	//Renderer::GetInstance()->DrawSphereWireFrame(modelTransform_, { 1.0f,0.0f,0.0f,1.0f });
-	if (type_ != BulletType::kSpike && type_ != BulletType::kSlowSpike) {
-		model_.Draw(modelTransform_);
-	}
+	//if (type_ != BulletType::kSpike && type_ != BulletType::kSlowSpike) {
+	model_.Draw(modelTransform_);
+	//}
 }
 
-void Bullet::OnCollision(Collider* other){
-	other->SetDebugColor({1.0f,1.0f,0.0f,1.0f});
+void Bullet::OnCollision(Collider* other) {
+	if (type_ == BulletType::kPlayer) {
+		return;
+	}
+
+	if (other->GetCollisionAttribute() != CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionPlayerGraze)) {
+		return;
+	}
+
+	if (damageCoolTimer_ > 0.0f) {
+		return;
+	}
+
+	other->SetDebugColor({ 1.0f,1.0f,0.0f,1.0f });
+	uint32_t exp = other->GetDamageType();
+	exp += static_cast<uint32_t>(damage_);
+	other->SetDamageType(exp);
+	currentHP_ -= other->GetDamage();
+	damageCoolTimer_ = damageCoolTimeMax_;
+}
+
+void Bullet::PlayerInitialize(){
+	collisionAttribute_ = CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionPlayerAttack);
+	collisionMask_ = CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionEnemy);
+	emitter_ = std::make_unique<Emitter>();
+	emitter_->Initialize(transform_, 1, 0.1f);
+	emitter_->SetParticle(ParticleManager::GetInstance()->GetParticles("cross"));
+	transform_.rotate.y = std::atan2(velocity_.x, velocity_.z);
 }
 
 void Bullet::NormalInitialize() {
@@ -283,9 +312,14 @@ void Bullet::NormalInitialize() {
 	emitter_->Initialize(transform_, 1, 0.1f);
 	emitter_->SetParticle(ParticleManager::GetInstance()->GetParticles("cross"));
 	transform_.rotate.y = std::atan2(velocity_.x, velocity_.z);
+	damageCoolTimeMax_ = 0.5f;
 }
 
 void Bullet::NormalUpdate() {
+	if (!isColliderActive_) {
+		isActive_ = false;
+	}
+
 	transform_.translate += velocity_ * DeltaTime::GetInstance()->GetGameTime();
 	modelTransform_.rotate.x += kModelRotateSpeed * DeltaTime::GetInstance()->GetGameTime();
 	modelTransform_.rotate.y += kModelRotateSpeed * DeltaTime::GetInstance()->GetGameTime();
@@ -345,7 +379,7 @@ void Bullet::SpikeUpdate() {
 	}
 }
 
-void Bullet::SlowSpikeInitialize(){
+void Bullet::SlowSpikeInitialize() {
 	transform_.rotate.y = std::atan2(velocity_.x, velocity_.z);
 	spikeRotateY_ = std::atan2(velocity_.x, velocity_.z);
 	velocity_.x = 10.0f;
@@ -355,7 +389,7 @@ void Bullet::SlowSpikeInitialize(){
 	spikeRotatePosX_ = 0.0f;
 }
 
-void Bullet::SlowSpikeUpdate(){
+void Bullet::SlowSpikeUpdate() {
 	spikeRotatePosX_ += velocity_.x * DeltaTime::GetInstance()->GetGameTime();
 	//transform_.translate.y = 0.0f;
 	spikeCreateTimer_ += DeltaTime::GetInstance()->GetGameTime();
@@ -557,7 +591,7 @@ void Explode::Update() {
 	DrawCollider();
 }
 
-void TutorialObstacles::Initialize(const Transform& transform, CollisionAttributeName colliderName, float damage, float damageCoolTime, TutorialObstaclesType type){
+void TutorialObstacles::Initialize(const Transform& transform, CollisionAttributeName colliderName, float damage, float damageCoolTime, TutorialObstaclesType type) {
 	type_ = type;
 
 	transform_.Initialize();
@@ -571,7 +605,7 @@ void TutorialObstacles::Initialize(const Transform& transform, CollisionAttribut
 	colliderColor_ = { 1.0f,0.0f,0.0f,1.0f };
 	modelTransform_.Initialize();
 	modelTransform_.SetParent(&transform_);
-	switch (type_){
+	switch (type_) {
 	case TutorialObstaclesType::kBullet:
 		colliderRadius_ = 0.8f;
 		colliderType_ = ColliderType::kSphere;
@@ -582,7 +616,7 @@ void TutorialObstacles::Initialize(const Transform& transform, CollisionAttribut
 		break;
 	case TutorialObstaclesType::kSpike:
 		colliderSize_ = kBasicSpikeSize;
-		modelTransform_.scale = { 1.5f,1.5f,1.5f } ;
+		modelTransform_.scale = { 1.5f,1.5f,1.5f };
 		transform_.translate.y = (colliderSize_.y / 2.0f) * 1.5f;
 		model_.Initialize(ModelManager::GetInstance()->GetModelInfo("spike"));
 		break;
@@ -595,7 +629,7 @@ void TutorialObstacles::Initialize(const Transform& transform, CollisionAttribut
 }
 
 void TutorialObstacles::Update() {
-	switch (type_){
+	switch (type_) {
 	case TutorialObstaclesType::kBullet:
 		modelTransform_.rotate.x += kModelRotateSpeed * DeltaTime::GetInstance()->GetGameTime();
 		modelTransform_.rotate.y += kModelRotateSpeed * DeltaTime::GetInstance()->GetGameTime();
@@ -606,5 +640,5 @@ void TutorialObstacles::Update() {
 
 void TutorialObstacles::Draw() {
 	DrawCollider();
-	model_.Draw(modelTransform_,true);
+	model_.Draw(modelTransform_, true);
 }
