@@ -5,6 +5,47 @@
 #include "../Engine/SystemFile/ImGui.h"
 #include "../Engine/SystemFile/DeltaTime.h"
 #include "../Engine/Math/Easing.h"
+#include "../Engine/Renderer/Camera.h"
+#include "ImGuiManager.h"
+
+Vector2 InputManager::GetMouseScreenPos(bool* isInScreen) const {
+	// ウィンドウのクライアント座標でのマウス位置.
+	const Vector2 mousePos = mouse_.GetPos();
+	// ゲーム画面(描画)のサイズ.
+	const Vector2 windowSize = Camera::GetInstance()->GetWindowSize();
+	Vector2 screenPos = mousePos;
+
+#ifdef USE_IMGUI
+	// "Game"画面に縮小・移動して表示されているので, その表示範囲からゲーム画面のピクセル座標に直す.
+	ImGuiManager* imguiManager = ImGuiManager::GetInstance();
+	const Vector2& viewPos = imguiManager->GetGameViewPos();
+	const Vector2& viewSize = imguiManager->GetGameViewSize();
+	if (viewSize.x > 0.0f && viewSize.y > 0.0f) {
+		screenPos.x = (mousePos.x - viewPos.x) / viewSize.x * windowSize.x;
+		screenPos.y = (mousePos.y - viewPos.y) / viewSize.y * windowSize.y;
+	}
+#else
+	// ウィンドウの大きさが変わっていても描画サイズに合わせる.
+	RECT clientRect{};
+	GetClientRect(GameSystem::GetInstance()->GetHWND(), &clientRect);
+	const float clientWidth = static_cast<float>(clientRect.right - clientRect.left);
+	const float clientHeight = static_cast<float>(clientRect.bottom - clientRect.top);
+	if (clientWidth > 0.0f && clientHeight > 0.0f) {
+		screenPos.x = mousePos.x / clientWidth * windowSize.x;
+		screenPos.y = mousePos.y / clientHeight * windowSize.y;
+	}
+#endif // USE_IMGUI
+
+	if (isInScreen) {
+		*isInScreen = screenPos.x >= 0.0f && screenPos.x <= windowSize.x && screenPos.y >= 0.0f && screenPos.y <= windowSize.y;
+	}
+
+	return screenPos;
+}
+
+Vector2 InputManager::GetMouseUIPos(bool* isInScreen) const {
+	return Camera::GetInstance()->ScreenToUI(GetMouseScreenPos(isInScreen));
+}
 
 #pragma comment(lib,"dinput8.lib")
 #pragma comment(lib,"dxguid.lib")
