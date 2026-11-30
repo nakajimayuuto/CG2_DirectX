@@ -1,4 +1,5 @@
 #include "EnemyManager.h"
+#include "UpgradeManager.h"
 EnemyManager* EnemyManager::GetInstance() {
 	static EnemyManager instance;
 	return &instance;
@@ -6,6 +7,7 @@ EnemyManager* EnemyManager::GetInstance() {
 
 void EnemyManager::Initialize() {
 	enemies_.clear();
+	golds_.clear();
 }
 
 void EnemyManager::Update() {
@@ -24,11 +26,31 @@ void EnemyManager::Update() {
 	for (auto& enemy : enemies_) {
 		CollisionManager::GetInstance()->AddColliderList(enemy.get());
 	}
+
+	for (auto& gold : golds_) {
+		gold->Update();
+	}
+
+	for (auto it = golds_.begin(); it != golds_.end(); ) {
+		if (!(*it)->GetIsActive()) {
+			it = golds_.erase(it);
+		} else {
+			++it;
+		}
+	}
+
+	for (auto& gold : golds_) {
+		CollisionManager::GetInstance()->AddColliderList(gold.get());
+	}
 }
 
 void EnemyManager::Draw() {
 	for (auto& enemy : enemies_) {
 		enemy->Draw();
+	}
+
+	for (auto& gold : golds_) {
+		gold->Draw();
 	}
 }
 
@@ -40,4 +62,55 @@ void EnemyManager::SpawnEnemy(const Vector3 position){
 	}
 	enemy->SetPosition(position);
 	enemies_.push_back(std::move(enemy));
+}
+
+void EnemyManager::SpawnGold(const Vector3 position){
+	std::unique_ptr<GoldEntity> gold = std::make_unique<GoldEntity>();
+	gold->Initialize();
+	if (targetTransform_) {
+		gold->SetTargetTransform(targetTransform_);
+	}
+	gold->SetPosition(position);
+	golds_.push_back(std::move(gold));
+
+}
+
+void EnemyManager::SpawnUpdate(){
+}
+
+void GoldEntity::OnCollision(Collider* other){
+	UpgradeManager::GetInstance()->AddGold(GoldType::kGold,1);
+	isActive_ = false;
+}
+
+void GoldEntity::Initialize(){
+	isActive_ = true;
+	transform_.Initialize();
+	transform_.scale = { 0.1f,0.1f,0.1f };
+
+	collisionAttribute_ = CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionGold);
+	collisionMask_ =
+		CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionPlayer);
+
+	baseMaxSpeed_ = 1.0f;
+	currentSpeed_ = 0.0f;
+}
+
+void GoldEntity::Update(){
+	direction_ = targetTransform_->translate - transform_.translate;
+	direction_.y = 0.0f;
+	direction_ = direction_.Normalize();
+
+	if (currentSpeed_ >= baseMaxSpeed_) {
+		currentSpeed_ = baseMaxSpeed_;
+	} else {
+		currentSpeed_ += baseMaxSpeed_ / kAccelerationFlame;
+	}
+
+	velocity_ = direction_ * currentSpeed_;
+	transform_.translate += velocity_ * DeltaTime::GetInstance()->GetGameTime();
+}
+
+void GoldEntity::Draw(){
+	Renderer::GetInstance()->DrawSphere(transform_,"white_template",{1.0f,1.0f,0.0f,1.0f});
 }

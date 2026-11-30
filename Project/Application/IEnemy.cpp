@@ -1,6 +1,7 @@
 #include "IEnemy.h"
 #include "ProjectileManager.h"
 #include "UpgradeManager.h"
+#include "EnemyManager.h"
 
 void IEnemy::OnCollision(Collider* other) {
 	if (other->GetCollisionAttribute() == CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionPlayer)) {
@@ -10,7 +11,7 @@ void IEnemy::OnCollision(Collider* other) {
 	UpgradeManager* upgrade = UpgradeManager::GetInstance();
 	float currentDamage =
 		other->GetDamage() *
-		upgrade->GetPercent(UpgradeName::kPlayerDamageScale);
+		upgrade->GetRate(UpgradeName::kPlayerDamageScale);
 
 	other->SetActive(false);
 	currentHP_ -= currentDamage;
@@ -21,6 +22,10 @@ void IEnemy::OnCollision(Collider* other) {
 
 	if (currentHP_ <= 0.0f) {
 		isActive_ = false;
+		for (uint32_t i = 0; i < 10; i++) {
+			EnemyManager::GetInstance()->SpawnGold(transform_.GetWorldPosition() + (Random::GetInstance()->RandomCircleVector3({100.0f,0.0f,100.0f}) / 100.0f));
+		}
+
 		for (uint32_t i = 0; i < 30; i++) {
 			ParticleManager::GetInstance()->SpawnParticles("death_cross", transform_.GetWorldPosition());
 		}
