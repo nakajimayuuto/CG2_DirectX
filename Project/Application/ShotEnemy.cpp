@@ -17,6 +17,7 @@ void ShotEnemy::Update() {
 		WithdrawalUpdate();
 	}
 
+	GrazeTimerUpdate();
 	ShotUpdate();
 }
 

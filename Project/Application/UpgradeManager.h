@@ -18,23 +18,24 @@ enum class UpgradeName {
 	//kGoldBonus,   // 財貨獲得量.
 
 	// LV (レベルアップ時に1貰えるポイントで取得する。効果量大きくてもええやろ)
-	kPlayerRate, // 攻撃速度.
-	kPlayerBullets, // 弾数増加.
-	kPlayerDamageScale, // ダメージの倍率.
-	kPlayerMaxHP, // 最大体力.
-	kPlayerMoveSpeed, // 移動速度.
-	kHPAbsorption, // 敵撃破時にHPを回復.
-	kHealIncreesed, // 回復力上昇.
-	kGrazeAbsorption, // 敵にかすりでダメージを与えられる.
+	kPlayerRate, // 攻撃速度,完.
+	kPlayerBullets, // 弾数増加,完.
+	kPlayerDamageScale, // ダメージの倍率,完.
+	kPlayerMaxHP, // 最大体力,完.
+	kPlayerMoveSpeed, // 移動速度,完.
+	kHPAbsorption, // 敵撃破時にHPを回復,完.
+	kHealIncreesed, // 回復力上昇,完.
+	kGrazeAbsorption, // 敵にかすりでダメージを与えられる,完.
 	
 	// Gold ()
-	kPlayerGrazeArea, // かすりエリア.
-	kPlayerGrazeDamage, // かすりダメージ.
-	kGrazeHeal, // かすり回復.
-	kEnemyBullets, // 敵弾数増加.
-	kEnemyBulletSpeedDown, // 敵の弾速低下.
-	kEnemyDamage, // 敵攻撃力.
-	kEnemyLevelUp, // ゴールド獲得効率上昇&&敵の基礎ステ上昇.
+	kPlayerGrazeArea, // かすりエリア,完.
+	kPlayerGrazeDamage, // かすりダメージ,完.
+	kGrazeHeal, // かすり回復,完.
+	kEnemyBullets, // 敵弾数増加,完.
+	kEnemyBulletSpeedDown, // 敵の弾速低下,完.
+	kEnemyDamage, // 敵攻撃力,完.
+	kEnemyRadian, // 拡散時の角度,完.
+	kEnemyLevelUp, // ゴールド獲得効率上昇&&敵のHP上昇,完.
 
 	kCount,
 };
@@ -59,6 +60,7 @@ public:
 	/// </summary>
 	struct UpgradeData {
 		std::string name;              // 項目の名前.
+		std::string descriptionName;       // 説明での項目の名前.
 		std::string description;       // 説明.
 		GoldType type = GoldType::kGold;  // 強化に使う財貨のタイプ.
 		int level = 0;                 // 現在のレベル.
@@ -95,7 +97,7 @@ public:
 	/// <param name="percentPerLevel">1レベルごとに増える数値(%)</param>
 	/// <param name="baseCost">レベル0→1に必要な財貨</param>
 	/// <param name="costPerLevel">1レベルごとに増える必要財貨</param>
-	void CreateData(UpgradeName upgrade, const std::string& name, const std::string& description, GoldType type,
+	void CreateData(UpgradeName upgrade, const std::string& name, const std::string& descriptionName, const std::string& description, GoldType type,
 		int maxLevel, float percentPerLevel, int baseCost, int costPerLevel);
 
 	/// <summary>
@@ -103,7 +105,7 @@ public:
 	/// </summary>
 	/// <param name="percents">レベル1,2,3...の時の数値(%)。要素数が最大レベルになる</param>
 	/// <param name="costs">レベル0→1,1→2...に必要な財貨。percentsと同じ要素数</param>
-	void CreateData(UpgradeName upgrade, const std::string& name, const std::string& description, GoldType type,
+	void CreateData(UpgradeName upgrade, const std::string& name, const std::string& descriptionName, const std::string& description, GoldType type,
 		const std::vector<float>& percents, const std::vector<int>& costs);
 
 	/*=============================================================
@@ -131,6 +133,9 @@ public:
 	// 財貨を使ってレベルを1上げる(足りない/最大レベルならfalse).
 	bool LevelUp(UpgradeName upgrade);
 
+	void AddPlayerHeal(float playerHeal) { currentPlayerHeal_ += playerHeal; };
+	void SetPlayerHeal(float playerHeal) { currentPlayerHeal_ = playerHeal; }
+	float GetPlayerHeal() { return currentPlayerHeal_; }
 private:
 	UpgradeManager() = default;
 	~UpgradeManager() = default;
@@ -146,6 +151,7 @@ private:
 	UpgradeName GetSelected() const;
 
 private:
+	float currentPlayerHeal_;
 	float currentGameTimeSpeed_;
 
 	static inline const float kYBlank = 16.0f;
@@ -168,7 +174,7 @@ private:
 	レイアウト(UI座標 : 画面の中心が(0,0)、右が+X、下が+Y、px).
 	=============================================================*/
 	Vector2 uiCenter_ = { 0.0f,0.0f };           // UI全体(項目 + 説明)の中心.
-	Vector2 cellSize_ = { 220.0f,280.0f };       // 項目1つの大きさ.
+	Vector2 cellSize_ = { 220.0f,300.0f };       // 項目1つの大きさ.
 	float cellSpace_ = 20.0f;                    // 項目同士の間隔.
 	float descriptionSpace_ = 30.0f;             // 項目と説明の間隔.
 	float descriptionWidth_ = 450.0f;            // 説明の幅.

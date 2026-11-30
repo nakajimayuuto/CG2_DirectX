@@ -76,6 +76,8 @@ public:
 	void SetTextPadding(const Vector2& padding) { textPadding_ = padding; };
 	// 文字の横揃え.
 	void SetTextAlign(TextAlign align) { textAlign_ = align; };
+	// 文字の縦揃え.
+	void SetTextVerticalAlign(TextVerticalAlign align) { textVerticalAlign_ = align; };
 	// 枠の色(テンプレートの明るい部分に掛ける色).
 	void SetFrameColor(const Vector4& color) { frameColor_ = color; };
 	// 枠(角・辺)の拡大率. 1.0でテンプレート画像と同じ太さ.
@@ -116,6 +118,7 @@ private:
 	float fontSize_ = 18.0f;
 	Vector2 textPadding_ = { 16.0f,16.0f };
 	TextAlign textAlign_ = TextAlign::kLeft;
+	TextVerticalAlign textVerticalAlign_ = TextVerticalAlign::kTop;
 	Vector4 frameColor_ = { 1.0f,1.0f,1.0f,1.0f };
 	float frameScale_ = 1.0f;
 

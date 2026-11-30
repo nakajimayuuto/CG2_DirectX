@@ -571,7 +571,7 @@ private:
 	// Sprite.
 	std::vector<std::unique_ptr<SpriteInstance>> spriteInstances;
 	uint32_t currentDrawSpriteIndex_;
-	const uint32_t maxSpriteNum = 300;
+	const uint32_t maxSpriteNum = 640;
 
 	const float kBackGroundTranslateZ = 100000.0f;
 

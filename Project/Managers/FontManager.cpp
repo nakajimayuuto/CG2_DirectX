@@ -262,7 +262,7 @@ bool FontManager::LoadGenerated(FontData& font) {
 /*=============================================================
 描画.
 =============================================================*/
-void FontManager::DrawString(const std::string& fontName, const std::string& text, const Vector2& position, float fontSize,float yBlank, const Vector4& color, TextAlign align) {
+void FontManager::DrawString(const std::string& fontName, const std::string& text, const Vector2& position, float fontSize,float yBlank, const Vector4& color, TextAlign align, TextVerticalAlign verticalAlign) {
 	auto it = fonts_.find(fontName);
 	assert(it != fonts_.end() && "FontManager : 登録されていないフォントです");
 	if (it == fonts_.end()) {
@@ -297,8 +297,22 @@ void FontManager::DrawString(const std::string& fontName, const std::string& tex
 		}
 	};
 
+	// 文字列全体の高さを求めて縦揃えの上端を決める(MeasureTextと同じ計算).
+	float topY = position.y;
+	if (verticalAlign != TextVerticalAlign::kTop) {
+		int lineCount = 1;
+		for (char32_t c : codePoints) {
+			if (c == U'\n') {
+				lineCount++;
+			}
+		}
+		const float lineSpacing = static_cast<float>(lineCount - 1);
+		const float totalHeight = ((font.ascent - font.descent) + font.lineHeight * lineSpacing) * scale + yBlank * lineSpacing;
+		topY -= (verticalAlign == TextVerticalAlign::kMiddle) ? totalHeight * 0.5f : totalHeight;
+	}
+
 	float penX = lineStartX(0);
-	float baselineY = position.y + font.ascent * scale;
+	float baselineY = topY + font.ascent * scale;
 
 	for (size_t i = 0; i < codePoints.size(); i++) {
 		char32_t c = codePoints[i];
@@ -338,11 +352,11 @@ void FontManager::DrawString(const std::string& fontName, const std::string& tex
 	}
 }
 
-void FontManager::DrawString(const std::string& fontName, const std::wstring& text, const Vector2& position, float fontSize, float yBlank, const Vector4& color, TextAlign align) {
-	DrawString(fontName, Convert::ConvertString(text), position, fontSize,yBlank, color, align);
+void FontManager::DrawString(const std::string& fontName, const std::wstring& text, const Vector2& position, float fontSize, float yBlank, const Vector4& color, TextAlign align, TextVerticalAlign verticalAlign) {
+	DrawString(fontName, Convert::ConvertString(text), position, fontSize,yBlank, color, align, verticalAlign);
 }
 
-Vector2 FontManager::MeasureText(const std::string& fontName, const std::string& text, float fontSize) {
+Vector2 FontManager::MeasureText(const std::string& fontName, const std::string& text, float fontSize, float yBlank) {
 	auto it = fonts_.find(fontName);
 	assert(it != fonts_.end() && "FontManager : 登録されていないフォントです");
 	if (it == fonts_.end()) {
@@ -369,7 +383,7 @@ Vector2 FontManager::MeasureText(const std::string& fontName, const std::string&
 	maxWidth = (std::max)(maxWidth, lineWidth);
 
 	float height = (font.ascent - font.descent) + font.lineHeight * static_cast<float>(lineCount - 1);
-	return { maxWidth * scale, height * scale };
+	return { maxWidth * scale, height * scale + yBlank * static_cast<float>(lineCount - 1) };
 }
 
 #ifdef FONT_MANAGER_ENABLE_BAKE

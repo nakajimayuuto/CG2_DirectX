@@ -50,6 +50,7 @@ private:
 	float lifeTimer_ = 0.0f;
 	float lifeTimeMax_ = 3.0f;
 	static inline float kBasicLifeTimeMax_ = 30.0f;
+	float baseDamage_ = 3.0f;
 
 	float damageCoolTimer_;
 	float damageCoolTimeMax_;
@@ -63,6 +64,8 @@ private:
 	static inline float kModelRotateSpeed = Radian(90.0f);
 	std::unique_ptr<Emitter> emitter_;
 
+	float baseSpeed_;
+	float speed_;
 
 	// BounsData
 	float kBounsE_ = 0.7f;

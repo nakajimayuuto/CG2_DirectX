@@ -18,6 +18,8 @@ protected:
 
 	void ShotUpdate();
 
+	void GrazeTimerUpdate();
+
 	void DirectionFollow();
 
 	void TemplateInitialize();
@@ -26,7 +28,7 @@ protected:
 	float baseShotTimer_ = 0.0f;
 	float baseShotTimerMax_ = 1.0f;
 	
-	float baseDamage_ = 3.0f;
+	float baseDamage_ = 10.0f;
 	float baseDiffusionRange_ = 15.0f;
 	uint32_t baseDiffusionAmount_ = 1;
 	float baseBulletSpeed_ = 10.0f;
@@ -47,4 +49,7 @@ private:
 	static inline const float kAccelerationFlame = 30.0f;
 	bool isStandBy_ = false;
 	bool isMoveForward = false;
+
+	float damageCoolTimer_;
+	float damageCoolTimeMax_;
 };

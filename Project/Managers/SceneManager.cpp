@@ -44,9 +44,9 @@ void SceneManager::Initialize() {
 }
 
 void SceneManager::Update() {
-	if (InputManager::GetInstance()->TriggerKey(DIK_ESCAPE)) {
-		Environment::GetInstance()->GameFinished();
-	}
+	//if (InputManager::GetInstance()->TriggerKey(DIK_ESCAPE)) {
+	//	Environment::GetInstance()->GameFinished();
+	//}
 
 	if (InputManager::GetInstance()->TriggerKey(DIK_F11)) {
 		if (Environment::GetInstance()->GetWindowMode() == WindowMode::kFullscreen) {

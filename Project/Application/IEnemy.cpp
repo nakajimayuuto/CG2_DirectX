@@ -7,27 +7,56 @@ void IEnemy::OnCollision(Collider* other) {
 	if (other->GetCollisionAttribute() == CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionPlayer)) {
 		return;
 	}
+	float currentDamage;
+	if (other->GetCollisionAttribute() == CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionPlayerGraze)) {
+		if (UpgradeManager::GetInstance()->GetLevel(UpgradeName::kGrazeAbsorption)) {
+			if (damageCoolTimer_ > 0.0f) {
+				return;
+			}
 
-	UpgradeManager* upgrade = UpgradeManager::GetInstance();
-	float currentDamage =
-		other->GetDamage() *
-		upgrade->GetRate(UpgradeName::kPlayerDamageScale);
+			uint32_t exp = other->GetDamageType();
+			exp += static_cast<uint32_t>(damage_);
+			other->SetDamageType(exp);
+			currentHP_ -= other->GetDamage() * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerGrazeDamage);
+			damageCoolTimer_ = damageCoolTimeMax_;
+		} else {
+			return;
+		}
+	} else {
 
-	other->SetActive(false);
+		UpgradeManager* upgrade = UpgradeManager::GetInstance();
+		currentDamage =
+			other->GetDamage() *
+			upgrade->GetRate(UpgradeName::kPlayerDamageScale);
+
+		other->SetActive(false);
+	}
 	currentHP_ -= currentDamage;
 	Transform damageTransform = transform_;
 	damageTransform.translate += Random::GetInstance()->RandomVector3(-Vector3(colliderSize_.x / 2.0f, 0.5f, colliderSize_.z / 2.0f), Vector3(colliderSize_.x / 2.0f, 0.5f, colliderSize_.z / 2.0f));
 	damageTransform.translate.y += 1.5f;
 	ParticleManager::GetInstance()->SpawnNumbers(currentDamage, damageTransform, { 0.5f,0.5f,1.0f });
 
+	uint32_t goldAmount = 10;
+	if (UpgradeManager::GetInstance()->GetLevel(UpgradeName::kEnemyLevelUp) != 0) {
+		goldAmount = (100 * UpgradeManager::GetInstance()->GetLevel(UpgradeName::kEnemyLevelUp));
+	}
+
 	if (currentHP_ <= 0.0f) {
 		isActive_ = false;
-		for (uint32_t i = 0; i < 10; i++) {
-			EnemyManager::GetInstance()->SpawnGold(transform_.GetWorldPosition() + (Random::GetInstance()->RandomCircleVector3({100.0f,0.0f,100.0f}) / 100.0f));
+		for (uint32_t i = 0; i < goldAmount; i++) {
+			EnemyManager::GetInstance()->SpawnGold(transform_.GetWorldPosition() + (Random::GetInstance()->RandomCircleVector3({ 100.0f,0.0f,100.0f }) / 100.0f));
 		}
 
 		for (uint32_t i = 0; i < 30; i++) {
 			ParticleManager::GetInstance()->SpawnParticles("death_cross", transform_.GetWorldPosition());
+		}
+
+		if (UpgradeManager::GetInstance()->GetLevel(UpgradeName::kHPAbsorption) != 0) {
+			UpgradeManager::GetInstance()->AddPlayerHeal(
+				(UpgradeManager::GetInstance()->GetRate(UpgradeName::kHPAbsorption) - 1.0f)
+				* maxHP_
+				* UpgradeManager::GetInstance()->GetRate(UpgradeName::kHealIncreesed));
 		}
 	}
 }
@@ -90,12 +119,21 @@ void IEnemy::ShotUpdate() {
 			CollisionAttributeName::kCollisionEnemyAttack,
 			baseDamage_,
 			3.0f,
-			baseDiffusionRange_,
-			baseDiffusionAmount_
+			Radian(baseDiffusionRange_ - UpgradeManager::GetInstance()->GetPercent(UpgradeName::kEnemyRadian)),
+			baseDiffusionAmount_ + static_cast<uint32_t>(UpgradeManager::GetInstance()->GetPercent(UpgradeName::kEnemyBullets))
 		);
 		baseShotTimer_ = baseShotTimerMax_;
 	} else {
 		baseShotTimer_ -= DeltaTime::GetInstance()->GetGameTime();
+	}
+}
+
+void IEnemy::GrazeTimerUpdate(){
+	if (damageCoolTimer_ > 0.0f) {
+		damageCoolTimer_ -= DeltaTime::GetInstance()->GetGameTime();
+		if (damageCoolTimer_ <= 0.0f) {
+			damageCoolTimer_ = 0.0f;
+		}
 	}
 }
 
@@ -117,12 +155,13 @@ void IEnemy::TemplateInitialize() {
 
 	baseShotTimerMax_ = 1.0f;
 	baseShotTimer_ = 0.0f;
-	maxHP_ = 100.0f;
+	maxHP_ = 100.0f * UpgradeManager::GetInstance()->GetRate(UpgradeName::kEnemyLevelUp);
 	currentHP_ = maxHP_;
 
 	collisionAttribute_ = CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionEnemy);
 	collisionMask_ =
 		CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionPlayer) |
+		CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionPlayerGraze) |
 		CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionPlayerAttack);
 	baseShotTimer_ = baseShotTimerMax_;
 

@@ -106,6 +106,11 @@ private:
 private:
 	std::string emitterName_ = "player_emitter";
 
+	static inline const float kBaseGrazeAria = 3.0f;
+	static inline const float kBaseMaxHP = 200.0f;
+
+	float currentSpeed_;
+
 	bool isAttack_;
 	bool isDash_;
 	bool isJump_;
@@ -132,7 +137,7 @@ private:
 
 	float movingRadius_ = 73.5f;
 
-	static inline float kSpeed = 10.0f;
+	static inline float kBaseSpeed = 7.0f;
 	static inline float kSpeedDeceleration = 10.0f;
 	static inline float kFloatingAcceleration = 20.0f;
 	static inline float kDashSpeed = 25.0f;

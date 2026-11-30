@@ -1,4 +1,5 @@
 #include "ProjectileManager.h"
+#include "UpgradeManager.h"
 ProjectileManager* ProjectileManager::GetInstance() {
 	static ProjectileManager instance;
 	return &instance;
@@ -294,7 +295,7 @@ void Bullet::OnCollision(Collider* other) {
 	uint32_t exp = other->GetDamageType();
 	exp += static_cast<uint32_t>(damage_);
 	other->SetDamageType(exp);
-	currentHP_ -= other->GetDamage();
+	currentHP_ -= other->GetDamage() * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerGrazeDamage);
 	damageCoolTimer_ = damageCoolTimeMax_;
 }
 
@@ -305,6 +306,9 @@ void Bullet::PlayerInitialize(){
 	emitter_->Initialize(transform_, 1, 0.1f);
 	emitter_->SetParticle(ParticleManager::GetInstance()->GetParticles("cross"));
 	transform_.rotate.y = std::atan2(velocity_.x, velocity_.z);
+	baseSpeed_ = velocity_.Length();
+	speed_ = baseSpeed_;
+	baseDamage_ = damage_;
 }
 
 void Bullet::NormalInitialize() {
@@ -312,13 +316,24 @@ void Bullet::NormalInitialize() {
 	emitter_->Initialize(transform_, 1, 0.1f);
 	emitter_->SetParticle(ParticleManager::GetInstance()->GetParticles("cross"));
 	transform_.rotate.y = std::atan2(velocity_.x, velocity_.z);
+	baseSpeed_ = velocity_.Length();
+	speed_ = baseSpeed_;
 	damageCoolTimeMax_ = 0.5f;
+	baseDamage_ = damage_;
 }
 
 void Bullet::NormalUpdate() {
 	if (!isColliderActive_) {
 		isActive_ = false;
 	}
+
+	if (type_ == BulletType::kPlayer) {
+		damage_ = baseDamage_ * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerDamageScale);
+	} else {
+		damage_ = baseDamage_ * UpgradeManager::GetInstance()->GetRate(UpgradeName::kEnemyDamage);
+		speed_ = baseSpeed_ * UpgradeManager::GetInstance()->GetRate(UpgradeName::kEnemyBulletSpeedDown);
+	}
+	velocity_ = velocity_.Normalize() * speed_;
 
 	transform_.translate += velocity_ * DeltaTime::GetInstance()->GetGameTime();
 	modelTransform_.rotate.x += kModelRotateSpeed * DeltaTime::GetInstance()->GetGameTime();

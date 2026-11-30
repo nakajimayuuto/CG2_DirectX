@@ -46,24 +46,43 @@ void UpgradeManager::Initialize() {
 
 
 
-	CreateData(UpgradeName::kPlayerRate, "プレイヤー\n攻撃速度\n上昇", "プレイヤーの弾の\n発射速度が上昇する", GoldType::kXP,10,20.0f,1,0);
-	CreateData(UpgradeName::kPlayerBullets, "プレイヤー\n弾数\n上昇", "プレイヤーの一度に\n発射する弾の数が\n上昇する", GoldType::kXP,10,0.0f,1,0);
-	CreateData(UpgradeName::kPlayerDamageScale, "プレイヤー\nダメージ倍率\n上昇", "プレイヤーの攻撃が\n倍率で強化される", GoldType::kXP,10,20.0f,1,0);
-	CreateData(UpgradeName::kPlayerMaxHP, "プレイヤー\n最大HP\n上昇", "プレイヤーの最大HPが\n上がる", GoldType::kXP,10,20.0f,1,0);
-	CreateData(UpgradeName::kPlayerMoveSpeed, "プレイヤー\n移動速度\n上昇", "プレイヤーの移動速度が\n上昇する", GoldType::kXP,10,0.0f,1,0);
-	CreateData(UpgradeName::kHPAbsorption, "撃破回復", "敵を撃破したときに\n敵のHPの一定値を吸収し\n回復できる", GoldType::kXP,10,5.0f,1,0);
-	CreateData(UpgradeName::kHealIncreesed, "回復力\n上昇", "全ての回復能力を\n上昇させる", GoldType::kXP,10,10.0f,1,0);
+	CreateData(UpgradeName::kPlayerRate, "プレイヤー\n攻撃速度\n上昇",
+		"プレイヤー攻撃速度上昇", "プレイヤーの弾の\n発射速度が上昇する", GoldType::kXP, 5, -15.0f, 1, 0);
+	CreateData(UpgradeName::kPlayerBullets, "プレイヤー\n弾数\n上昇",
+		"プレイヤー弾数上昇", "プレイヤーの一度に\n発射する弾の数が\n上昇する", GoldType::kXP, { 1.0f,2.0f,3.0f,4.0f,6.0f }, { 1,1,1,1,1 });
+	CreateData(UpgradeName::kPlayerDamageScale, "プレイヤー\nダメージ倍率\n上昇",
+		"プレイヤー\nダメージ倍率上昇", "プレイヤーの攻撃が\n倍率で強化される", GoldType::kXP, 5, 50.0f, 1, 0);
+	CreateData(UpgradeName::kPlayerMaxHP, "プレイヤー\n最大HP\n上昇",
+		"プレイヤー\n最大HP上昇", "プレイヤーの最大HPが\n上がる", GoldType::kXP, 5, 40.0f, 1, 0);
+	CreateData(UpgradeName::kPlayerMoveSpeed, "プレイヤー\n移動速度\n上昇",
+		"プレイヤー\n移動速度上昇", "プレイヤーの移動速度が\n上昇する", GoldType::kXP, 5, 10.0f, 1, 0);
+	CreateData(UpgradeName::kHPAbsorption, "撃破回復",
+		"撃破回復", "敵を撃破したときに\n敵のHPの一定値を吸収し\n回復できる", GoldType::kXP, 5, 10.0f, 1, 0);
+	CreateData(UpgradeName::kHealIncreesed, "回復力\n上昇",
+		"回復力上昇", "全ての回復能力を\n上昇させる", GoldType::kXP, 5, 20.0f, 1, 0);
 
 	//CreateData(UpgradeName::kGrazeAbsorption, "かすり吸収\n一度きり！", "かすりエリアに入った\n敵に対してもダメージを与える\nかすりエリアで撃破した敵からは\n経験値とゴールドどちらも\n手に入る", GoldType::kGold,1,0.0f,1000,0);
-	CreateData(UpgradeName::kGrazeAbsorption, "かすり吸収\n一度きり！", "かすりエリアに入った\n敵に対してもダメージを与える\nかすりエリアで撃破した敵からは\n経験値とゴールドどちらも\n手に入る", GoldType::kXP,1,0.0f,3,0);
-	
-	CreateData(UpgradeName::kPlayerGrazeArea, "かすり\nエリア\n上昇", "かすりエリアの範囲が\n上昇する", GoldType::kGold,10,20.0f,100,100);
-	CreateData(UpgradeName::kPlayerGrazeDamage, "かすり\nダメージ\n上昇", "かすりエリアの\n弾に与えるダメージが\n上昇する", GoldType::kGold,10,20.0f,100,100);
-	CreateData(UpgradeName::kGrazeHeal, "かすり\n回復", "かすりエリアの弾に\nダメージを与えるたびに\n少量HPを回復する", GoldType::kGold,10,5.0f,100,100);
-	CreateData(UpgradeName::kEnemyBullets, "エネミー\n弾数上昇","敵の弾の\n一度に発射される数が\n上昇する", GoldType::kGold,10,0.0f,100,100);
-	CreateData(UpgradeName::kEnemyBulletSpeedDown, "エネミー\n弾速低下","敵の弾の\n速度が低下する", GoldType::kGold,10,7.0f,100,100);
-	CreateData(UpgradeName::kEnemyDamage, "エネミー\n攻撃力上昇","敵の攻撃力が\n上昇する\n受けるダメージが\n大きくなる代わりに\n吸収時の経験値量も\n増える", GoldType::kGold,10,7.0f,100,100);
-	CreateData(UpgradeName::kEnemyLevelUp, "エネミー\nレベルアップ","敵の基礎ステータスが\n上昇する\n強くなる代わりに\n貰えるゴールドも増える\n", GoldType::kGold,10,7.0f,100,100);
+	CreateData(UpgradeName::kGrazeAbsorption, "かすり吸収\n一度きり！",
+		"かすり吸収", "かすりエリアに入った\n敵に対しても\nダメージを与える\n撃破した敵からは\n経験値とゴールド\nどちらも手に入る", GoldType::kXP, 1, 0.0f, 3, 0);
+
+	CreateData(UpgradeName::kPlayerGrazeArea, "かすり\nエリア\n上昇",
+		"かすりエリア上昇", "かすりエリアの範囲が\n上昇する", GoldType::kGold, 5, 20.0f, 100, 100);
+	CreateData(UpgradeName::kPlayerGrazeDamage, "かすり\nダメージ\n上昇",
+		"かすりダメージ上昇", "かすりエリアの\n弾に与えるダメージが\n上昇する", GoldType::kGold, 5, 50.0f, 100, 100);
+	CreateData(UpgradeName::kGrazeHeal, "かすり\n回復",
+		"かすり回復", "かすりエリアの弾に\nダメージを与えるたびに\n少量HPを回復する", GoldType::kGold, 5, 10.0f, 100, 100);
+	CreateData(UpgradeName::kEnemyBullets, "エネミー\n弾数上昇",
+		"エネミー弾数上昇", "敵の弾の\n一度に発射される数が\n上昇する", GoldType::kGold, { 1.0f,2.0f,3.0f,4.0f,6.0f }, { 100,100,100,100,100 });
+	CreateData(UpgradeName::kEnemyBulletSpeedDown, "エネミー\n弾速低下",
+		"エネミー弾速低下", "敵の弾の\n速度が低下する", GoldType::kGold, 5, -7.0f, 100, 100);
+	CreateData(UpgradeName::kEnemyDamage, "エネミー\n攻撃力上昇",
+		"エネミー攻撃力上昇", "敵の攻撃力が\n上昇する\n受けるダメージが\n大きくなる代わりに\n吸収時の経験値量も\n増える", GoldType::kGold, 5, 7.0f, 100, 100);
+	CreateData(UpgradeName::kEnemyRadian, "エネミー攻撃\n拡散角度減少",
+		"エネミー攻撃拡散角度減少", "敵の拡散弾の角度が\n小さくなる", GoldType::kGold, { 2.0f,4.0f,7.0f,10.0f,14.0f }, {100,200,300,400,500});
+	//CreateData(UpgradeName::kEnemyLevelUp, "エネミー\nレベルアップ",
+	//	"エネミーレベルアップ", "敵の基礎ステータスが\n上昇する\n強くなる代わりに\n貰えるゴールドも増える\n", GoldType::kGold,10,7.0f,100,100);
+	CreateData(UpgradeName::kEnemyLevelUp, "エネミー\n最大HP上昇",
+		"エネミー最大HP上昇", "敵の最大HPが\n上昇する代わりに\n貰えるゴールドも増える", GoldType::kGold,10,20.0f,100,100);
 
 
 
@@ -72,7 +91,6 @@ void UpgradeManager::Initialize() {
 
 
 
-	CreateData(UpgradeName::kEnemyLevelUp, "敵レベルアップ", "敵の基礎ステータスが\n上昇する代わりに\nゴールドの獲得効率が\n上がる", GoldType::kGold,10,20.0f,100,100);
 #ifdef _DEBUG
 	// 作り忘れチェック.
 	for (const UpgradeData& data : datas_) {
@@ -97,7 +115,7 @@ void UpgradeManager::DataClear() {
 	isActive_ = false;
 }
 
-void UpgradeManager::CreateData(UpgradeName upgrade, const std::string& name, const std::string& description, GoldType type,
+void UpgradeManager::CreateData(UpgradeName upgrade, const std::string& name, const std::string& descriptionName, const std::string& description, GoldType type,
 	int maxLevel, float percentPerLevel, int baseCost, int costPerLevel) {
 	std::vector<float> percents;
 	std::vector<int> costs;
@@ -105,16 +123,17 @@ void UpgradeManager::CreateData(UpgradeName upgrade, const std::string& name, co
 		percents.push_back(percentPerLevel * static_cast<float>(level));
 		costs.push_back(baseCost + costPerLevel * (level - 1));
 	}
-	CreateData(upgrade, name, description, type, percents, costs);
+	CreateData(upgrade, name,descriptionName, description, type, percents, costs);
 }
 
-void UpgradeManager::CreateData(UpgradeName upgrade, const std::string& name, const std::string& description, GoldType type,
+void UpgradeManager::CreateData(UpgradeName upgrade, const std::string& name, const std::string& descriptionName, const std::string& description, GoldType type,
 	const std::vector<float>& percents, const std::vector<int>& costs) {
 	assert(upgrade != UpgradeName::kCount && type != GoldType::kCount);
 	assert(percents.size() == costs.size() && "UpgradeManager : percentsとcostsの要素数が違います");
 
 	UpgradeData& data = datas_[Index(upgrade)];
 	data.name = name;
+	data.descriptionName = descriptionName;
 	data.description = description;
 	data.type = type;
 	data.level = 0;
@@ -281,6 +300,7 @@ void UpgradeManager::Draw() {
 	// 2行(名前 + 必要財貨)が縦の真ん中に来るように余白を決める.
 	const float lineHeight = fontSize_ * 1.25f;
 	dialog->SetTextAlign(TextAlign::kCenter);
+	dialog->SetTextVerticalAlign(TextVerticalAlign::kMiddle);
 	dialog->SetTextPadding({ 0.0f, (cellSize_.y - lineHeight * 2.0f) * 0.5f });
 
 	const UpgradeName selected = GetSelected();
@@ -292,7 +312,7 @@ void UpgradeManager::Draw() {
 				gridPosition.y + (cellSize_.y + cellSpace_) * static_cast<float>(row) };
 
 			const int cost = GetCost(upgrade);
-			std::string text = GetName(upgrade) + "\n" + (cost < 0 ? std::string("MAX") : std::to_string(cost));
+			std::string text = GetName(upgrade) + "\n\n" + (cost < 0 ? std::string("MAX") : std::to_string(cost) + (GetData(upgrade).type == GoldType::kGold ? std::string(" G") : std::string(" LVP")));
 
 			const Vector4& textColor = (upgrade == selected) ? selectColor_ : normalColor_;
 			dialog->DrawDialogBox(position, cellSize_, text, kYBlank, textColor, backgroundColor_);
@@ -311,7 +331,7 @@ void UpgradeManager::Draw() {
 	std::string description;
 	if (selected != UpgradeName::kCount) {
 		const UpgradeData& data = GetData(selected);
-		description += data.name + "\n";
+		description += data.descriptionName + "\n";
 		description += std::format("Lv {} / {}\n", data.level, data.maxLevel);
 		if (data.level < data.maxLevel) {
 			description += "効果 +" + FormatPercent(GetPercent(selected)) + " -> +" + FormatPercent(data.percents[data.level + 1]) + "\n";

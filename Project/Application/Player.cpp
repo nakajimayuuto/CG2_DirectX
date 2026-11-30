@@ -10,7 +10,7 @@ void Player::Initialize() {
 	transform_.translate = { 0.0f, kTranslateBlankY,-30.0f };
 
 	/// HPGauge.
-	maxHP_ = 200.0f;
+	maxHP_ = kBaseMaxHP;
 	currentHP_ = maxHP_;
 	maxEXP_ = 20.0f;
 	currentEXP_ = 0.0f;
@@ -82,7 +82,7 @@ void Player::Initialize() {
 
 
 	attackCollider_.SetParent(&transform_);
-	attackCollider_.SetRadius(3.0f);
+	attackCollider_.SetRadius(kBaseGrazeAria);
 	attackCollider_.SetDebugColor({ 1.0f,1.0f,1.0f,1.0f });
 	attackCollider_.SetCollisionAttribute(CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionPlayerGraze));
 	attackCollider_.SetCollisionMask((
@@ -353,19 +353,34 @@ void Player::BehaviorRootInitialize() {
 
 void Player::BehaviorRootUpdate() {
 	attackCollider_.SetDebugColor({ 1.0f,1.0f,1.0f,1.0f });
+	attackCollider_.SetRadius(kBaseGrazeAria * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerGrazeArea));
 	if (attackCollider_.GetOnCollision()) {
 		attackCollider_.SetOnCollision(false);
 		currentEXP_ += static_cast<float>(attackCollider_.GetDamageType());
+		if (UpgradeManager::GetInstance()->GetLevel(UpgradeName::kGrazeHeal) != 0) {
+			currentHP_ += static_cast<float>(attackCollider_.GetDamageType()) 
+				* 0.1f 
+				* UpgradeManager::GetInstance()->GetRate(UpgradeName::kGrazeHeal)
+				* UpgradeManager::GetInstance()->GetRate(UpgradeName::kHealIncreesed);
+		}
 		attackCollider_.SetDamageType(0);
 	}
 
+	currentHP_ += UpgradeManager::GetInstance()->GetPlayerHeal();
+	UpgradeManager::GetInstance()->SetPlayerHeal(0.0f);
+	float preMax = maxHP_;
+	maxHP_ = kBaseMaxHP * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerMaxHP);
 
+	if (preMax != maxHP_) {
+		currentHP_ += maxHP_ - preMax;
+		hpGauge_->ChangeMax(maxHP_);
+	}
 
 	if (currentEXP_ >= maxEXP_) {
 		currentEXP_ = 0;
 		maxEXP_ = static_cast<float>(static_cast<int>(maxEXP_ * 1.5f));
 		expGauge_->ChangeMax(maxEXP_);
-		UpgradeManager::GetInstance()->AddGold(GoldType::kXP,1);
+		UpgradeManager::GetInstance()->AddGold(GoldType::kXP, 1);
 	}
 
 	isMoving_ = false;
@@ -377,12 +392,14 @@ void Player::BehaviorRootUpdate() {
 		return;
 	}
 
+	currentSpeed_ = kBaseSpeed * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerMoveSpeed);
+
 	velocity_ = { 0.0f,0.0f,0.0f };
 	InputManager* input = InputManager::GetInstance();
 	if (input->IsGamePadConnect()) {
 		if (tutorialUsableMove_) {
 			velocity_ = { input->GetLeftStickDirection().x,0.0f,input->GetLeftStickDirection().y };
-			velocity_ = velocity_.Normalize() * kSpeed;
+			velocity_ = velocity_.Normalize() * currentSpeed_;
 		}
 
 		if (input->GetRightStickDirection().x != 0.0f || input->GetRightStickDirection().y != 0.0f) {
@@ -392,7 +409,7 @@ void Player::BehaviorRootUpdate() {
 
 		if (shotCoolTimer_ <= 0.0f) {
 			if (input->PressPadButton(PadButtons::INPUT_R2)) {
-				shotCoolTimer_ = kShotCoolTimeMax;
+				shotCoolTimer_ = kShotCoolTimeMax * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerRate);
 				Vector3 direction = { RadianToVector(-targetRotateY + Radian(90.0f)).x,0.0f,RadianToVector(-targetRotateY + Radian(90.0f)).y };
 				ProjectileManager::GetInstance()->CreateDiffusionBullet(
 					Transform::GetInitialValue(
@@ -406,7 +423,7 @@ void Player::BehaviorRootUpdate() {
 					10.0f,
 					3.0f,
 					15,
-					1
+					1 + static_cast<uint32_t>(UpgradeManager::GetInstance()->GetPercent(UpgradeName::kPlayerBullets))
 				);
 			}
 		} else {
@@ -439,7 +456,15 @@ void Player::BehaviorRootUpdate() {
 			targetRotateY = -VectorToRadian({ targetDir.x,targetDir.z }) + Radian(90.0f);
 
 			if (input->TriggerKey(DIK_SPACE)) {
-				UpgradeManager::GetInstance()->ChangeUIActive();
+				if (!UpgradeManager::GetInstance()->GetIsActive()) {
+					UpgradeManager::GetInstance()->ChangeUIActive();
+				}
+			}
+
+			if (InputManager::GetInstance()->TriggerKey(DIK_ESCAPE)) {
+				if (UpgradeManager::GetInstance()->GetIsActive()) {
+					UpgradeManager::GetInstance()->ChangeUIActive();
+				}
 			}
 
 			if (shotCoolTimer_ <= 0.0f) {
@@ -466,7 +491,7 @@ void Player::BehaviorRootUpdate() {
 			}
 		}
 
-		velocity_ = velocity_.Normalize() * kSpeed;
+		velocity_ = velocity_.Normalize() * currentSpeed_;
 	}
 
 	if (velocity_.x != 0.0f || velocity_.z != 0.0f) {

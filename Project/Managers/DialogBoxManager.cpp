@@ -219,14 +219,19 @@ void DialogBoxManager::DrawDialogBox(const Vector2& position, const Vector2& siz
 		return;
 	}
 
-	// 文字(揃えに合わせて基準Xを決める).
+	// 文字(揃えに合わせて基準X/Yを決める).
 	Vector2 textPosition = { position.x + textPadding_.x, position.y + textPadding_.y };
 	switch (textAlign_) {
 	case TextAlign::kCenter: textPosition.x = position.x + size.x * 0.5f; break;
 	case TextAlign::kRight:  textPosition.x = position.x + size.x - textPadding_.x; break;
 	default: break;
 	}
-	FontManager::GetInstance()->DrawString(fontName_, std::string(text), textPosition, fontSize_,yBlank, textColor, textAlign_);
+	switch (textVerticalAlign_) {
+	case TextVerticalAlign::kMiddle: textPosition.y = position.y + size.y * 0.5f; break;
+	case TextVerticalAlign::kBottom: textPosition.y = position.y + size.y - textPadding_.y; break;
+	default: break;
+	}
+	FontManager::GetInstance()->DrawString(fontName_, std::string(text), textPosition, fontSize_,yBlank, textColor, textAlign_, textVerticalAlign_);
 }
 
 void DialogBoxManager::DrawDialogBox(const Vector2& position, const Vector2& size, std::wstring_view text, float yBlank, const Vector4& textColor, const Vector4& backgroundColor) {

@@ -26,6 +26,15 @@ enum class TextAlign {
 };
 
 /// <summary>
+/// 縦揃え(文字列全体).
+/// </summary>
+enum class TextVerticalAlign {
+	kTop,    // positionのYが文字列の上端.
+	kMiddle, // positionのYが文字列の縦中央.
+	kBottom, // positionのYが文字列の下端.
+};
+
+/// <summary>
 /// 1文字分の情報(すべてベイク時のピクセル単位).
 /// </summary>
 struct FontGlyph {
@@ -61,19 +70,22 @@ public:
 	/// </summary>
 	/// <param name="fontName">LoadFontで登録した名前</param>
 	/// <param name="text">UTF-8の文字列("\n"で改行)</param>
-	/// <param name="position">文字列の左上(揃えがCenter/Rightの時はその基準X)</param>
+	/// <param name="position">文字列の左上(揃えがCenter/Right, Middle/Bottomの時はその基準X/Y)</param>
 	/// <param name="fontSize">描画する文字の高さ(px)</param>
+	/// <param name="yBlank">行間に追加する隙間(px)</param>
 	/// <param name="color">色</param>
-	/// <param name="align">行ごとの揃え</param>
-	void DrawString(const std::string& fontName, const std::string& text, const Vector2& position, float fontSize, float yBlank, const Vector4& color = { 1.0f,1.0f,1.0f,1.0f }, TextAlign align = TextAlign::kLeft);
-	void DrawString(const std::string& fontName, const std::wstring& text, const Vector2& position, float fontSize, float yBlank, const Vector4& color = { 1.0f,1.0f,1.0f,1.0f }, TextAlign align = TextAlign::kLeft);
-	void DrawString(const std::string& fontName, const std::string& text, const Vector2& position, float fontSize, const Vector4& color = { 1.0f,1.0f,1.0f,1.0f }, TextAlign align = TextAlign::kLeft) {DrawString(fontName,text,position,fontSize,0.0f,color,align);};
-	void DrawString(const std::string& fontName, const std::wstring& text, const Vector2& position, float fontSize, const Vector4& color = { 1.0f,1.0f,1.0f,1.0f }, TextAlign align = TextAlign::kLeft) {DrawString(fontName, text, position, fontSize, 0.0f, color, align);};
+	/// <param name="align">行ごとの横揃え</param>
+	/// <param name="verticalAlign">文字列全体の縦揃え</param>
+	void DrawString(const std::string& fontName, const std::string& text, const Vector2& position, float fontSize, float yBlank, const Vector4& color = { 1.0f,1.0f,1.0f,1.0f }, TextAlign align = TextAlign::kLeft, TextVerticalAlign verticalAlign = TextVerticalAlign::kTop);
+	void DrawString(const std::string& fontName, const std::wstring& text, const Vector2& position, float fontSize, float yBlank, const Vector4& color = { 1.0f,1.0f,1.0f,1.0f }, TextAlign align = TextAlign::kLeft, TextVerticalAlign verticalAlign = TextVerticalAlign::kTop);
+	void DrawString(const std::string& fontName, const std::string& text, const Vector2& position, float fontSize, const Vector4& color = { 1.0f,1.0f,1.0f,1.0f }, TextAlign align = TextAlign::kLeft, TextVerticalAlign verticalAlign = TextVerticalAlign::kTop) {DrawString(fontName,text,position,fontSize,0.0f,color,align,verticalAlign);};
+	void DrawString(const std::string& fontName, const std::wstring& text, const Vector2& position, float fontSize, const Vector4& color = { 1.0f,1.0f,1.0f,1.0f }, TextAlign align = TextAlign::kLeft, TextVerticalAlign verticalAlign = TextVerticalAlign::kTop) {DrawString(fontName, text, position, fontSize, 0.0f, color, align, verticalAlign);};
 
 	/// <summary>
 	/// 文字列を描画した時の大きさを返す.
 	/// </summary>
-	Vector2 MeasureText(const std::string& fontName, const std::string& text, float fontSize);
+	/// <param name="yBlank">行間に追加する隙間(px). DrawStringと同じ値を渡す</param>
+	Vector2 MeasureText(const std::string& fontName, const std::string& text, float fontSize, float yBlank = 0.0f);
 
 	/// <summary>
 	/// アトラスに必ず含める文字を追加する(外部データから読む文字列など).
