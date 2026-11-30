@@ -407,6 +407,13 @@ void Player::BehaviorRootUpdate() {
 			isChangeDirection_ = true;
 		}
 
+		// A : 強化画面を開く(閉じる操作はUpgradeManager側で行う).
+		if (tutorialUsableMove_ && input->TriggerPadButton(PadButtons::INPUT_A)) {
+			if (!UpgradeManager::GetInstance()->GetIsActive()) {
+				UpgradeManager::GetInstance()->ChangeUIActive();
+			}
+		}
+
 		if (shotCoolTimer_ <= 0.0f) {
 			if (input->PressPadButton(PadButtons::INPUT_R2)) {
 				shotCoolTimer_ = kShotCoolTimeMax * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerRate);
@@ -455,14 +462,9 @@ void Player::BehaviorRootUpdate() {
 
 			targetRotateY = -VectorToRadian({ targetDir.x,targetDir.z }) + Radian(90.0f);
 
+			// Space : 強化画面を開く(閉じる操作はUpgradeManager側で行う).
 			if (input->TriggerKey(DIK_SPACE)) {
 				if (!UpgradeManager::GetInstance()->GetIsActive()) {
-					UpgradeManager::GetInstance()->ChangeUIActive();
-				}
-			}
-
-			if (InputManager::GetInstance()->TriggerKey(DIK_ESCAPE)) {
-				if (UpgradeManager::GetInstance()->GetIsActive()) {
 					UpgradeManager::GetInstance()->ChangeUIActive();
 				}
 			}

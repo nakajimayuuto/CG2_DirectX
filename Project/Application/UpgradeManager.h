@@ -145,10 +145,23 @@ private:
 	static size_t Index(UpgradeName upgrade) { return static_cast<size_t>(upgrade); };
 	static size_t Index(GoldType type) { return static_cast<size_t>(type); };
 
-	// 選択画面に出す項目を財貨のタイプごとに選び直す.
+	// 選択画面に出す項目を財貨のタイプごとに選び直す(ゲーム開始時のみ).
 	void RollChoices();
+	// 購入した枠([row][column])をランダムな項目に置き換える.
+	void ReplaceChoice(size_t row, size_t column);
+	// カーソルが項目のある位置を指すように直す.
+	void ClampCursor();
 	// 選択中の項目(無ければkCount).
 	UpgradeName GetSelected() const;
+
+	// 入力(キーボード + パッド).
+	bool TriggerLeft() const;
+	bool TriggerRight() const;
+	bool TriggerUp() const;
+	bool TriggerDown() const;
+	bool TriggerDecide() const;
+	bool PressDecide() const;
+	bool TriggerCancel() const;
 
 private:
 	float currentPlayerHeal_;
@@ -167,6 +180,8 @@ private:
 	int cursorColumn_ = 0;
 
 	bool isActive_ = false;
+	// 開いた時に決定ボタンが押されていたら、離されるまで決定を受け付けない.
+	bool isWaitDecideRelease_ = false;
 
 	std::mt19937 randomEngine_{ std::random_device{}() };
 

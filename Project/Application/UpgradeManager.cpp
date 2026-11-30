@@ -107,12 +107,13 @@ void UpgradeManager::DataClear() {
 	}
 	golds_.fill(0);
 
-	for (auto& row : choices_) {
-		row.clear();
-	}
+	// 並べる項目はゲーム開始時に一度だけ決める(以降は購入時にその枠だけ入れ替える).
+	RollChoices();
 	cursorRow_ = 0;
 	cursorColumn_ = 0;
+	ClampCursor();
 	isActive_ = false;
+	isWaitDecideRelease_ = false;
 }
 
 void UpgradeManager::CreateData(UpgradeName upgrade, const std::string& name, const std::string& descriptionName, const std::string& description, GoldType type,
@@ -198,16 +199,11 @@ void UpgradeManager::ChangeUIActive() {
 	currentGameTimeSpeed_ = DeltaTime::GetInstance()->GetGameTimeSpeed();
 	DeltaTime::GetInstance()->SetGameTimeSpeed(0.0f);
 
-	// 開いた時に並べる項目を選び直して、カーソルを項目のある最初の段に置く.
-	RollChoices();
-	cursorRow_ = 0;
-	cursorColumn_ = 0;
-	for (size_t row = 0; row < kRowNum_; row++) {
-		if (!choices_[row].empty()) {
-			cursorRow_ = static_cast<int>(row);
-			break;
-		}
-	}
+	// 項目は選び直さない。カーソル位置も前回のまま(項目が無い位置なら直す).
+	ClampCursor();
+
+	// 開いたフレームの入力(Space / A)で購入してしまわないように、離されるまで決定を無効にする.
+	isWaitDecideRelease_ = true;
 }
 
 void UpgradeManager::RollChoices() {
@@ -229,6 +225,99 @@ void UpgradeManager::RollChoices() {
 	}
 }
 
+void UpgradeManager::ReplaceChoice(size_t row, size_t column) {
+	std::vector<UpgradeName>& choice = choices_[row];
+	if (column >= choice.size()) {
+		return;
+	}
+
+	// 同じ財貨・最大レベルでない・他の枠と重複しない項目から選ぶ(購入前の項目は候補に含めてよい).
+	std::vector<UpgradeName> candidates;
+	for (size_t i = 0; i < datas_.size(); i++) {
+		const UpgradeData& data = datas_[i];
+		if (!data.isCreated || Index(data.type) != row || data.level >= data.maxLevel) {
+			continue;
+		}
+		const UpgradeName upgrade = static_cast<UpgradeName>(i);
+		bool isUsedOtherSlot = false;
+		for (size_t c = 0; c < choice.size(); c++) {
+			if (c != column && choice[c] == upgrade) {
+				isUsedOtherSlot = true;
+				break;
+			}
+		}
+		if (!isUsedOtherSlot) {
+			candidates.push_back(upgrade);
+		}
+	}
+
+	if (candidates.empty()) {
+		// 置き換えられる項目が無ければ枠を消す.
+		choice.erase(choice.begin() + column);
+		ClampCursor();
+		return;
+	}
+	std::uniform_int_distribution<size_t> distribution(0, candidates.size() - 1);
+	choice[column] = candidates[distribution(randomEngine_)];
+}
+
+void UpgradeManager::ClampCursor() {
+	cursorRow_ = std::clamp(cursorRow_, 0, static_cast<int>(kRowNum_) - 1);
+	if (choices_[cursorRow_].empty()) {
+		// 項目のある段を探す.
+		for (size_t row = 0; row < kRowNum_; row++) {
+			if (!choices_[row].empty()) {
+				cursorRow_ = static_cast<int>(row);
+				break;
+			}
+		}
+	}
+	const int columnCount = static_cast<int>(choices_[cursorRow_].size());
+	cursorColumn_ = (columnCount == 0) ? 0 : std::clamp(cursorColumn_, 0, columnCount - 1);
+}
+
+/*=============================================================
+入力(キーボード + パッド).
+=============================================================*/
+bool UpgradeManager::TriggerLeft() const {
+	InputManager* input = InputManager::GetInstance();
+	return input->TriggerKey(DIK_LEFT) || input->TriggerKey(DIK_A) ||
+		input->TriggerPadButton(PadButtons::INPUT_LEFT) || input->TriggerPadButton(PadButtons::INPUT_LSTICK_LEFT);
+}
+
+bool UpgradeManager::TriggerRight() const {
+	InputManager* input = InputManager::GetInstance();
+	return input->TriggerKey(DIK_RIGHT) || input->TriggerKey(DIK_D) ||
+		input->TriggerPadButton(PadButtons::INPUT_RIGHT) || input->TriggerPadButton(PadButtons::INPUT_LSTICK_RIGHT);
+}
+
+bool UpgradeManager::TriggerUp() const {
+	InputManager* input = InputManager::GetInstance();
+	return input->TriggerKey(DIK_UP) || input->TriggerKey(DIK_W) ||
+		input->TriggerPadButton(PadButtons::INPUT_UP) || input->TriggerPadButton(PadButtons::INPUT_LSTICK_UP);
+}
+
+bool UpgradeManager::TriggerDown() const {
+	InputManager* input = InputManager::GetInstance();
+	return input->TriggerKey(DIK_DOWN) || input->TriggerKey(DIK_S) ||
+		input->TriggerPadButton(PadButtons::INPUT_DOWN) || input->TriggerPadButton(PadButtons::INPUT_LSTICK_DOWN);
+}
+
+bool UpgradeManager::TriggerDecide() const {
+	InputManager* input = InputManager::GetInstance();
+	return input->TriggerKey(DIK_SPACE) || input->TriggerKey(DIK_RETURN) || input->TriggerPadButton(PadButtons::INPUT_A);
+}
+
+bool UpgradeManager::PressDecide() const {
+	InputManager* input = InputManager::GetInstance();
+	return input->PressKey(DIK_SPACE) || input->PressKey(DIK_RETURN) || input->PressPadButton(PadButtons::INPUT_A);
+}
+
+bool UpgradeManager::TriggerCancel() const {
+	InputManager* input = InputManager::GetInstance();
+	return input->TriggerKey(DIK_ESCAPE) || input->TriggerPadButton(PadButtons::INPUT_B);
+}
+
 UpgradeName UpgradeManager::GetSelected() const {
 	if (cursorRow_ < 0 || cursorRow_ >= static_cast<int>(kRowNum_)) {
 		return UpgradeName::kCount;
@@ -244,14 +333,23 @@ void UpgradeManager::Update() {
 	if (!isActive_) {
 		return;
 	}
-	InputManager* input = InputManager::GetInstance();
+	// Esc / B : 閉じる.
+	if (TriggerCancel()) {
+		ChangeUIActive();
+		return;
+	}
+
+	// 開いた時から押されっぱなしの決定ボタンが離されるまで待つ.
+	if (isWaitDecideRelease_ && !PressDecide()) {
+		isWaitDecideRelease_ = false;
+	}
 
 	// 左右 : 同じ段の中で移動(端で止まる).
 	const int columnCount = static_cast<int>(choices_[cursorRow_].size());
-	if (input->TriggerKey(DIK_LEFT) && cursorColumn_ > 0) {
+	if (TriggerLeft() && cursorColumn_ > 0) {
 		cursorColumn_--;
 	}
-	if (input->TriggerKey(DIK_RIGHT) && cursorColumn_ < columnCount - 1) {
+	if (TriggerRight() && cursorColumn_ < columnCount - 1) {
 		cursorColumn_++;
 	}
 
@@ -265,18 +363,18 @@ void UpgradeManager::Update() {
 			}
 		}
 	};
-	if (input->TriggerKey(DIK_UP)) {
+	if (TriggerUp()) {
 		moveRow(-1);
 	}
-	if (input->TriggerKey(DIK_DOWN)) {
+	if (TriggerDown()) {
 		moveRow(1);
 	}
 
-	// Space : 選択中の項目のレベルを1上げる.
-	if (input->TriggerKey(DIK_SPACE)) {
+	// Space / Enter / A : 選択中の項目のレベルを1上げ、その枠をランダムな項目に置き換える.
+	if (!isWaitDecideRelease_ && TriggerDecide()) {
 		UpgradeName selected = GetSelected();
-		if (selected != UpgradeName::kCount) {
-			LevelUp(selected);
+		if (selected != UpgradeName::kCount && LevelUp(selected)) {
+			ReplaceChoice(static_cast<size_t>(cursorRow_), static_cast<size_t>(cursorColumn_));
 		}
 	}
 }
