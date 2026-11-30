@@ -41,6 +41,9 @@ struct ParticleSettings {
 };
 
 class ParticleManager{
+private:
+	static inline const float kNumberSize = 0.5f;
+	static inline const float kNumberSizeBlankScale = 1.25f;
 public:
 	// Primitive図形の種類(Rendererと共通の PrimitiveType をそのまま使う).
 	// ParticleManager::Primitive::kSphere のように今まで通り書ける.

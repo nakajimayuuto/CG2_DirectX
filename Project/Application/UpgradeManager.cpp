@@ -173,8 +173,11 @@ bool UpgradeManager::LevelUp(UpgradeName upgrade) {
 void UpgradeManager::ChangeUIActive() {
 	isActive_ = !isActive_;
 	if (!isActive_) {
+		DeltaTime::GetInstance()->SetGameTimeSpeed(currentGameTimeSpeed_);
 		return;
 	}
+	currentGameTimeSpeed_ = DeltaTime::GetInstance()->GetGameTimeSpeed();
+	DeltaTime::GetInstance()->SetGameTimeSpeed(0.0f);
 
 	// 開いた時に並べる項目を選び直して、カーソルを項目のある最初の段に置く.
 	RollChoices();

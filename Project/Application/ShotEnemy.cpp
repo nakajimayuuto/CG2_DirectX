@@ -1,16 +1,25 @@
 #include "ShotEnemy.h"
 
-void ShotEnemy::Initialize(){
-	transform_.Initialize();
-
-	baseShotTimerMax_ = 1.0f;
-	baseShotTimer_ = 0.0f;
+void ShotEnemy::Initialize() {
+	TemplateInitialize();
+	yBlank_ = 0.5f;
+	baseMaxSpeed_ = 2.0f;
 }
 
-void ShotEnemy::Update(){
+void ShotEnemy::Update() {
+	DirectionFollow();
+
+	if (targetLength_ >= 10.0f) {
+		ApproachUpdate();
+	}else if(targetLength_ >= 7.0f){
+		StandByUpdate();
+	} else {
+		WithdrawalUpdate();
+	}
+
 	ShotUpdate();
 }
 
-void ShotEnemy::Draw(){
-	Renderer::GetInstance()->DrawSphereWireFrame(transform_, {1.0f,0.5f,0.5f,1.0f});
+void ShotEnemy::Draw() {
+	Renderer::GetInstance()->DrawModel(transform_, "drill_ghost", { 1.0f, 0.5f, 0.5f, 1.0f }, false);
 }

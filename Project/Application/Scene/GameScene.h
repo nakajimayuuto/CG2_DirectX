@@ -43,7 +43,6 @@ private:
 	void TutorialUpdate();
 	void TutorialDraw();
 private:
-
 	float tutorialTimer_;
 	float tutorialTimerMax_ = 1.0f;
 

@@ -74,6 +74,7 @@ void GameScene::Initialize() {
 	// 強化レベル・所持財貨をリセット.
 	UpgradeManager::GetInstance()->DataClear();
 	EnemyManager::GetInstance()->Initialize();
+	EnemyManager::GetInstance()->SetTargetTransform(player_->GetTransform());
 }
 
 void GameScene::Update() {
@@ -154,18 +155,18 @@ void GameScene::Update() {
 
 	tutorialTimer_ += DeltaTime::GetInstance()->GetGameTime();
 
-	if (tutorialTimer_ >= tutorialTimerMax_) {
-		tutorialTimer_ -= tutorialTimerMax_;
-		ProjectileManager::GetInstance()->CreateDiffusionBullet(Transform::GetInitialValue(),
-			{ 0.0f,0.0f,-10.0f },
-			BulletType::kNormal,
-			CollisionAttributeName::kCollisionEnemyAttack,
-			10.0f,
-			3.0f,
-			Radian(15.0f),
-			5
-		);
-	}
+	//if (tutorialTimer_ >= tutorialTimerMax_) {
+	//	tutorialTimer_ -= tutorialTimerMax_;
+	//	ProjectileManager::GetInstance()->CreateDiffusionBullet(Transform::GetInitialValue(),
+	//		{ 0.0f,0.0f,-10.0f },
+	//		BulletType::kNormal,
+	//		CollisionAttributeName::kCollisionEnemyAttack,
+	//		10.0f,
+	//		3.0f,
+	//		Radian(15.0f),
+	//		5
+	//	);
+	//}
 
 	EnemyManager::GetInstance()->Update();
 	player_->Update();

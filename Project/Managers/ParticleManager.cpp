@@ -19,7 +19,7 @@ void ParticleManager::Initialize() {
 	TextureManager::GetInstance()->RegisterTexture("numbers", "Resources/UI/numbers.png");
 	for (uint32_t i = 0; i < 10; i++) {
 		CreateNewParticles(std::format("number_{}", i), TextureManager::GetInstance()->GetTextureInfo("numbers"), BillboardType::kAllAxis, Particles::Move::kNumber);
-		SetParticleSize(std::format("number_{}", i), { 0.2f,0.2f,0.2f });
+		SetParticleSize(std::format("number_{}", i), { kNumberSize,kNumberSize,kNumberSize });
 		SetParticleUVTransform(std::format("number_{}", i), Transform::GetInitialValue({ 0.1f ,1.0f,0.0f }, { 0.0f,0.0f,0.0f }, { 0.1f * static_cast<float>(i),0.0f,0.0f }));
 	}
 }
@@ -112,7 +112,7 @@ void ParticleManager::SpawnNumbers(float number, const Transform transform, cons
 		for (uint32_t i = 0; i < numDigit; i++) {
 			numberTemp = numberTemp - temp;
 			temp = numberTemp / std::pow(10.0f, numDigitBlank - static_cast<float>(i));
-			move = { (0.25f * static_cast<float>(i)) - (0.25f * numDigitBlank),0.0f,0.0f };
+			move = { ((kNumberSize * kNumberSizeBlankScale) * static_cast<float>(i)) - ((kNumberSize * kNumberSizeBlankScale) * numDigitBlank),0.0f,0.0f };
 			//move = rotateMatrix.TransformNomal(move);
 			particles_[std::format("number_{}", static_cast<int>(temp))]->SetColor(color);
 			particles_[std::format("number_{}", static_cast<int>(temp))]->MakeNewParticle(transform.GetWorldPosition(), move);

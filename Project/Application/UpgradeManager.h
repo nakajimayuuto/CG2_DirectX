@@ -146,6 +146,8 @@ private:
 	UpgradeName GetSelected() const;
 
 private:
+	float currentGameTimeSpeed_;
+
 	static inline const float kYBlank = 16.0f;
 	static inline const int kColumnNum_ = 3; // 1段に並べる項目の数.
 	static inline const size_t kRowNum_ = static_cast<size_t>(GoldType::kCount);

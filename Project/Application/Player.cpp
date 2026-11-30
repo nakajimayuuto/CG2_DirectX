@@ -43,6 +43,7 @@ void Player::Initialize() {
 	collisionAttribute_ = CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionPlayer);
 	collisionMask_ = (
 		CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionEnemy) |
+		CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionGold) |
 		CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionEnemyAttack)
 		);
 
@@ -83,7 +84,7 @@ void Player::Initialize() {
 	attackCollider_.SetParent(&transform_);
 	attackCollider_.SetRadius(3.0f);
 	attackCollider_.SetDebugColor({ 1.0f,1.0f,1.0f,1.0f });
-	attackCollider_.SetCollisionAttribute(CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionPlayerAttack));
+	attackCollider_.SetCollisionAttribute(CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionPlayerGraze));
 	attackCollider_.SetCollisionMask((
 		CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionEnemy) |
 		CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionEnemyAttack)
@@ -354,13 +355,17 @@ void Player::BehaviorRootUpdate() {
 	attackCollider_.SetDebugColor({ 1.0f,1.0f,1.0f,1.0f });
 	if (attackCollider_.GetOnCollision()) {
 		attackCollider_.SetOnCollision(false);
-		currentEXP_ += 1.0f;
+		currentEXP_ += static_cast<float>(attackCollider_.GetDamageType());
+		attackCollider_.SetDamageType(0);
 	}
+
+
 
 	if (currentEXP_ >= maxEXP_) {
 		currentEXP_ = 0;
 		maxEXP_ = static_cast<float>(static_cast<int>(maxEXP_ * 1.5f));
 		expGauge_->ChangeMax(maxEXP_);
+		UpgradeManager::GetInstance()->AddGold(GoldType::kXP,1);
 	}
 
 	isMoving_ = false;
@@ -396,7 +401,7 @@ void Player::BehaviorRootUpdate() {
 						transform_.GetWorldPosition()
 					),
 					direction.Normalize() * 20.0f,
-					BulletType::kNormal,
+					BulletType::kPlayer,
 					CollisionAttributeName::kCollisionPlayerAttack,
 					10.0f,
 					3.0f,
@@ -409,6 +414,7 @@ void Player::BehaviorRootUpdate() {
 		}
 	} else {
 		if (tutorialUsableMove_) {
+			isChangeDirection_ = true;
 			if (input->PressKey(DIK_W)) {
 				velocity_.z += 1.0f;
 			}
@@ -424,33 +430,40 @@ void Player::BehaviorRootUpdate() {
 			if (input->PressKey(DIK_D)) {
 				velocity_.x += 1.0f;
 			}
+			Vector2 mousePos = input->GetMouseUIPos();
+			Vector3 mouseWorldPos = Camera::GetInstance()->UIToWorld(mousePos, 0.0f);
+			Vector3 targetDir = mouseWorldPos - transform_.translate;
+			targetDir.y = 0.0f;
+			targetDir = targetDir.Normalize();
+
+			targetRotateY = -VectorToRadian({ targetDir.x,targetDir.z }) + Radian(90.0f);
 
 			if (input->TriggerKey(DIK_SPACE)) {
 				UpgradeManager::GetInstance()->ChangeUIActive();
 			}
 
 			if (shotCoolTimer_ <= 0.0f) {
-			if (input->PressMouse(MouseButtons::MOUSE_LEFT)) {
-				shotCoolTimer_ = kShotCoolTimeMax;
-				Vector3 direction = { RadianToVector(-targetRotateY + Radian(90.0f)).x,0.0f,RadianToVector(-targetRotateY + Radian(90.0f)).y };
-				ProjectileManager::GetInstance()->CreateDiffusionBullet(
-					Transform::GetInitialValue(
-						{ 1.0f,1.0f,1.0f },
-						{ transform_.rotate.x,targetRotateY,transform_.rotate.z },
-						transform_.GetWorldPosition()
-					),
-					direction.Normalize() * 20.0f,
-					BulletType::kNormal,
-					CollisionAttributeName::kCollisionPlayerAttack,
-					10.0f,
-					3.0f,
-					15,
-					1
-				);
+				if (input->PressMouse(MouseButtons::MOUSE_LEFT)) {
+					shotCoolTimer_ = kShotCoolTimeMax;
+					Vector3 direction = { RadianToVector(-targetRotateY + Radian(90.0f)).x,0.0f,RadianToVector(-targetRotateY + Radian(90.0f)).y };
+					ProjectileManager::GetInstance()->CreateDiffusionBullet(
+						Transform::GetInitialValue(
+							{ 1.0f,1.0f,1.0f },
+							{ transform_.rotate.x,targetRotateY,transform_.rotate.z },
+							transform_.GetWorldPosition()
+						),
+						direction.Normalize() * 20.0f,
+						BulletType::kPlayer,
+						CollisionAttributeName::kCollisionPlayerAttack,
+						10.0f,
+						3.0f,
+						15,
+						1
+					);
+				}
+			} else {
+				shotCoolTimer_ -= DeltaTime::GetInstance()->GetGameTime();
 			}
-		} else {
-			shotCoolTimer_ -= DeltaTime::GetInstance()->GetGameTime();
-		}
 		}
 
 		velocity_ = velocity_.Normalize() * kSpeed;
@@ -1034,10 +1047,12 @@ void Player::OnCollision([[maybe_unused]] Collider* other) {
 	}
 
 	//behaviorRequest_ = Behavior::kJump;
-	if (other->GetCollisionAttribute() == CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionEnemy)) {
-		if (isDash_) {
-			return;
-		}
+	if (other->GetCollisionAttribute() == CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionEnemyAttack)) {
+		other->SetActive(false);
+	}
+	if (other->GetCollisionAttribute() == CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionGold)) {
+		other->SetActive(false);
+		return;
 	}
 	Transform damageTransform = transform_;
 	damageTransform.translate += Random::GetInstance()->RandomVector3(-Vector3(colliderSize_.x / 2.0f, 0.5f, colliderSize_.z / 2.0f), Vector3(colliderSize_.x / 2.0f, 0.5f, colliderSize_.z / 2.0f));

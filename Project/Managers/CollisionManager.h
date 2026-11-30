@@ -6,6 +6,8 @@ enum CollisionAttributeName {
 	kCollisionEnemy,
 	kCollisionEnemyAttack,
 	kCollisionPlayerAttack,
+	kCollisionPlayerGraze,
+	kCollisionGold,
 };
 
 class CollisionManager{

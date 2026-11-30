@@ -1,6 +1,38 @@
 #pragma once
 #include "IEnemy.h"
 #include "ShotEnemy.h"
+class GoldEntity : public BaseEntityCharactor {
+public:
+	void SetTargetTransform(Transform* transform) { targetTransform_ = transform; };
+
+	void SetPosition(const Vector3& position) { transform_.translate = position; };
+	void OnCollision([[maybe_unused]] Collider* other) override;
+
+	bool GetIsActive() { return isActive_; };
+
+	void Initialize() override;
+
+	void Update() override;
+
+	void Draw() override;
+protected:
+	float baseMaxSpeed_ = 0.5f;
+	float currentSpeed_ = 0.0f;
+
+	bool isActive_ = true;
+
+	Vector3 direction_;
+	Vector3 velocity_;
+
+	float lerpRotateY_;
+
+	Transform* targetTransform_;
+private:
+	static inline const float kAccelerationFlame = 30.0f;
+	bool isStandBy_ = false;
+	bool isMoveForward = false;
+};
+
 class EnemyManager{
 public:
 	static EnemyManager* GetInstance();
@@ -13,8 +45,14 @@ public:
 
 	void SpawnEnemy(const Vector3 position);
 
+	void SpawnGold(const Vector3 position);
 
+	void SetTargetTransform(Transform* transform) { targetTransform_ = transform; };
+
+	void SpawnUpdate();
 private:
 	std::vector<std::unique_ptr<IEnemy>> enemies_;
-};
+	std::vector<std::unique_ptr<GoldEntity>> golds_;
 
+	Transform* targetTransform_;
+};
