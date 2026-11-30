@@ -253,8 +253,11 @@
     <Filter Include="hlsl\SkyBox">
       <UniqueIdentifier>{158e1b1e-4a4c-410e-a4a3-da7da43bdd75}</UniqueIdentifier>
     </Filter>
-    <Filter Include="hlsl\CopyImage">
+    <Filter Include="hlsl\PostEffects">
       <UniqueIdentifier>{bb1ad2bc-79be-4da2-881e-a22ad9f82217}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="hlsl\PostEffects\FullScreen">
+      <UniqueIdentifier>{0d07d32f-dea8-4f36-abd5-206672e2efca}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -763,8 +766,8 @@
     <None Include="Resources\Shaders\Particle\Particle.hlsli">
       <Filter>hlsl\Particle</Filter>
     </None>
-    <None Include="Resources\Shaders\FullScreen\FullScreen.hlsli">
-      <Filter>hlsl\CopyImage</Filter>
+    <None Include="Resources\Shaders\PostEffects\FullScreen\FullScreen.hlsli">
+      <Filter>hlsl\PostEffects\FullScreen</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>
@@ -798,12 +801,13 @@
     <FxCompile Include="Resources\Shaders\Particle\Particle.VS.hlsl">
       <Filter>hlsl\Particle</Filter>
     </FxCompile>
-    <FxCompile Include="Resources\Shaders\FullScreen\FullScreen.VS.hlsl">
-      <Filter>hlsl\CopyImage</Filter>
+    <FxCompile Include="Resources\Shaders\PostEffects\FullScreen\FullScreen.PS.hlsl">
+      <Filter>hlsl\PostEffects\FullScreen</Filter>
     </FxCompile>
-    <FxCompile Include="Resources\Shaders\FullScreen\FullScreen.PS.hlsl">
-      <Filter>hlsl\CopyImage</Filter>
+    <FxCompile Include="Resources\Shaders\PostEffects\FullScreen\FullScreen.VS.hlsl">
+      <Filter>hlsl\PostEffects\FullScreen</Filter>
     </FxCompile>
+    <FxCompile Include="Resources\Shaders\PostEffects\Grayscale\Grayscale.PS.hlsl" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Engine\Renderer\ParticleNodeMove.cpp">

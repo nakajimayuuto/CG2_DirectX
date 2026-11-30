@@ -43,9 +43,29 @@ void Pipeline::ShaderCompile() {
 	vertexShaderBlobSkyBox = CompileShader(kShaderFilePath + L"SkyBox/SkyBox.VS.hlsl", L"vs_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
 	pixelShaderBlobSkyBox = CompileShader(kShaderFilePath + L"SkyBox/SkyBox.PS.hlsl", L"ps_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
 
-	vertexShaderBlobFullScreen = CompileShader(kShaderFilePath + L"FullScreen/FullScreen.VS.hlsl", L"vs_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
-	pixelShaderBlobFullScreen = CompileShader(kShaderFilePath + L"FullScreen/FullScreen.PS.hlsl", L"ps_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
+	vertexShaderBlobFullScreen = CompileShader(kPostEffectFilePath + L"FullScreen/FullScreen.VS.hlsl", L"vs_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
+	pixelShaderBlobFullScreen = CompileShader(kPostEffectFilePath + L"FullScreen/FullScreen.PS.hlsl", L"ps_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
 
+	// PostEffect
+	PostEffectShaderCompile(L"Grayscale/Grayscale", PostEffect::kGrayscale, kOnlyPS);
+}
+
+void Pipeline::PostEffectShaderCompile(std::wstring filePath, PostEffect postEffect, PostEffectCompileType type) {
+	switch (type) {
+	case kOnlyVS:
+		shaderBlobPostEffect[static_cast<size_t>(postEffect)].type = type;
+		shaderBlobPostEffect[static_cast<size_t>(postEffect)].shaderBlob.vertexShaderBlob = CompileShader(kPostEffectFilePath + filePath + L".VS.hlsl", L"vs_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
+		break;
+	case kOnlyPS:
+		shaderBlobPostEffect[static_cast<size_t>(postEffect)].type = type;
+		shaderBlobPostEffect[static_cast<size_t>(postEffect)].shaderBlob.pixelShaderBlob = CompileShader(kPostEffectFilePath + filePath + L".VS.hlsl", L"vs_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
+		break;
+	case kAll:
+		shaderBlobPostEffect[static_cast<size_t>(postEffect)].type = type;
+		shaderBlobPostEffect[static_cast<size_t>(postEffect)].shaderBlob.vertexShaderBlob = CompileShader(kPostEffectFilePath + filePath + L".VS.hlsl", L"vs_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
+		shaderBlobPostEffect[static_cast<size_t>(postEffect)].shaderBlob.pixelShaderBlob = CompileShader(kPostEffectFilePath + filePath + L".VS.hlsl", L"vs_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
+		break;
+	}
 }
 
 PipelineData Pipeline::PipelineCreate(BlendMode blendMode, ShaderType shaderType, D3D12_DEPTH_WRITE_MASK depthMask, D3D12_FILTER usingFilter, D3D12_CULL_MODE cullMode) {
@@ -475,6 +495,33 @@ void Pipeline::SelectShaderBlobs(ShaderBlobs& shaderBlobs, ShaderType shaderType
 		shaderBlobs.pixelShaderBlob = pixelShaderBlob3dObject;
 		break;
 	}
+
+	assert(shaderBlobs.vertexShaderBlob != nullptr);
+	assert(shaderBlobs.pixelShaderBlob != nullptr);
+}
+
+void Pipeline::SelectPostEffectBlobs(ShaderBlobs& shaderBlobs, PostEffect postEffectType) {
+
+
+	switch (shaderBlobPostEffect[static_cast<size_t>(postEffectType)].type) {
+	case PostEffectCompileType::kOnlyPS:
+		shaderBlobs.vertexShaderBlob = vertexShaderBlobFullScreen;
+		shaderBlobs.pixelShaderBlob = shaderBlobPostEffect[static_cast<size_t>(postEffectType)].shaderBlob.pixelShaderBlob;
+		break;
+	case PostEffectCompileType::kOnlyVS:
+		shaderBlobs.vertexShaderBlob = shaderBlobPostEffect[static_cast<size_t>(postEffectType)].shaderBlob.vertexShaderBlob;
+		shaderBlobs.pixelShaderBlob = pixelShaderBlobFullScreen;
+		break;
+	case PostEffectCompileType::kAll:
+		shaderBlobs.vertexShaderBlob = shaderBlobPostEffect[static_cast<size_t>(postEffectType)].shaderBlob.vertexShaderBlob;
+		shaderBlobs.pixelShaderBlob = shaderBlobPostEffect[static_cast<size_t>(postEffectType)].shaderBlob.pixelShaderBlob;
+		break;
+	default:
+		shaderBlobs.vertexShaderBlob = vertexShaderBlobFullScreen;
+		shaderBlobs.pixelShaderBlob = pixelShaderBlobFullScreen;
+		break;
+	}
+
 
 	assert(shaderBlobs.vertexShaderBlob != nullptr);
 	assert(shaderBlobs.pixelShaderBlob != nullptr);

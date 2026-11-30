@@ -21,6 +21,7 @@ enum class ShaderType {
 	kParticle, // パーティクル.
 	kSkyBox, // パーティクル.
 	kFullScreen, // オフスクリーンレンダリング.
+	kPostEffects, // ポストエフェクト.
 	kCount // 最大数.
 };
 
@@ -41,11 +42,23 @@ enum class BlendMode {
 	kCount, // ブレンドモードの最大数.
 };
 
+enum class PostEffect {
+	kGrayscale,
+	kCount,
+};
+
+enum PostEffectCompileType {
+	kOnlyVS,
+	kOnlyPS,
+	kAll,
+};
+
 class Pipeline {
 private:
 	static inline const D3D12_FILTER kUsingFilter_ = D3D12_FILTER_MIN_MAG_MIP_POINT; // D3D12_FILTER_MIN_MAG_MIP_LINEAR.
 
 	static inline const std::wstring kShaderFilePath = L"./Resources/Shaders/";
+	static inline const std::wstring kPostEffectFilePath = L"./Resources/Shaders/PostEffects/";
 public:
 	void Initialize();
 
@@ -74,12 +87,17 @@ private:
 	PipelineData pipelineLine_;
 	PipelineData pipelineSkyBox_;
 	PipelineData pipelineCopyImage_;
+	std::array<PipelineData, static_cast<size_t>(PostEffect::kCount)> pipelinePostEffects_;
 private:
 	struct ShaderBlobs {
 		// 【VertexShader】
 		Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob;
 		// 【PixelShader】
 		Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob;
+	};
+	struct PostEffectBlobs {
+		PostEffectCompileType type;
+		ShaderBlobs shaderBlob;
 	};
 
 	D3D12_DEPTH_STENCIL_DESC CreateDepthStencilDesc(D3D12_DEPTH_WRITE_MASK mask, ShaderType shaderType);
@@ -97,6 +115,7 @@ private:
 	D3D12_INPUT_LAYOUT_DESC CreateInputRayout(ShaderType shaderType);
 
 	void SelectShaderBlobs(ShaderBlobs& shaderBlobs,ShaderType shaderType);
+	void SelectPostEffectBlobs(ShaderBlobs& shaderBlobs, PostEffect postEffectType);
 public:
 	// CompileShader関数(どうやってファイル分けするかね).
 	static IDxcBlob* CompileShader(
@@ -109,6 +128,8 @@ public:
 		IDxcCompiler3* dxcCompiler,
 		IDxcIncludeHandler* includeHandler);
 private:
+	void PostEffectShaderCompile(std::wstring filePath,PostEffect postEffect,PostEffectCompileType type);
+
 	void DXCompilerInitialize();
 
 	void ShaderCompile();
@@ -153,6 +174,9 @@ private:
 	Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlobFullScreen;
 	// 【PixelShader】
 	Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlobFullScreen;
+
+	// 【VertexShader】
+	std::array<PostEffectBlobs, static_cast<size_t>(PostEffect::kCount)> shaderBlobPostEffect;
 private:
 
 	D3D12_ROOT_PARAMETER rootParameters[9] = {};
