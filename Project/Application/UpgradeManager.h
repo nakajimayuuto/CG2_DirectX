@@ -168,7 +168,7 @@ private:
 	レイアウト(UI座標 : 画面の中心が(0,0)、右が+X、下が+Y、px).
 	=============================================================*/
 	Vector2 uiCenter_ = { 0.0f,0.0f };           // UI全体(項目 + 説明)の中心.
-	Vector2 cellSize_ = { 200.0f,280.0f };       // 項目1つの大きさ.
+	Vector2 cellSize_ = { 220.0f,280.0f };       // 項目1つの大きさ.
 	float cellSpace_ = 20.0f;                    // 項目同士の間隔.
 	float descriptionSpace_ = 30.0f;             // 項目と説明の間隔.
 	float descriptionWidth_ = 450.0f;            // 説明の幅.

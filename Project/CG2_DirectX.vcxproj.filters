@@ -505,7 +505,7 @@
       <Filter>Application\Enemy</Filter>
     </ClCompile>
     <ClCompile Include="BossGrazer.cpp">
-      <Filter>ソース ファイル</Filter>
+      <Filter>Application\Enemy</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -771,7 +771,7 @@
       <Filter>Application\Enemy</Filter>
     </ClInclude>
     <ClInclude Include="BossGrazer.h">
-      <Filter>ヘッダー ファイル</Filter>
+      <Filter>Application\Enemy</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
