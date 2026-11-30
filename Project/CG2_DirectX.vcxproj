@@ -24,6 +24,7 @@
     <ClCompile Include="Application\Application.cpp" />
     <ClCompile Include="Application\UpgradeManager.cpp" />
     <ClCompile Include="Application\EnemyManager.cpp" />
+    <ClCompile Include="BossGrazer.cpp" />
     <ClCompile Include="Engine\Math\BaseEntity.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
     </ClCompile>
@@ -270,6 +271,7 @@
   <ItemGroup>
     <ClInclude Include="Application\Application.h" />
     <ClInclude Include="Application\EnemyManager.h" />
+    <ClInclude Include="BossGrazer.h" />
     <ClInclude Include="Engine\Math\BaseEntity.h" />
     <ClInclude Include="Engine\Math\Node.h" />
     <ClInclude Include="Engine\Math\Quaternion.h" />
