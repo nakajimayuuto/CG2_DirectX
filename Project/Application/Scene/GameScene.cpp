@@ -110,6 +110,7 @@ void GameScene::Update() {
 	}
 	if (InputManager::GetInstance()->TriggerKey(DIK_F8)) {
 		EnemyManager::GetInstance()->SpawnBoss({0.0f,0.0f,0.0f},BossType::kGrazer);
+		//ProjectileManager::GetInstance()->CreateBullet(Transform::GetInitialValue(), {0.0f,0.0f,0.0f},BulletType::kExplode,kCollisionEnemyAttack,10.0f,0.5f);
 	}
 #endif // _DEBUG
 

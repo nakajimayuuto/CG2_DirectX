@@ -3,6 +3,7 @@
 enum class BulletType {
 	kPlayer,
 	kNormal,
+	kExplode,
 };
 
 class Bullet :Collider{
@@ -30,6 +31,10 @@ private:
 	void NormalInitialize();
 	void NormalUpdate();
 
+	void ExplodeInitialize();
+	void ExplodeUpdate();
+
+
 	void BounsInitialize();
 	void BounsUpdate();
 
@@ -47,9 +52,11 @@ private:
 	
 	uint32_t diffusionAmount_;
 
+	Vector3 currentSize_;
+
 	float lifeTimer_ = 0.0f;
 	float lifeTimeMax_ = 3.0f;
-	static inline float kBasicLifeTimeMax_ = 30.0f;
+	static inline float kBasicLifeTimeMax_ = 10.0f;
 	float baseDamage_ = 3.0f;
 
 	float damageCoolTimer_;
@@ -216,6 +223,8 @@ public:
 	void CreateTutorialObstacle(const Vector3& position, TutorialObstaclesType type);
 private:
 	std::vector<std::unique_ptr<Bullet>> bullets;
+	std::vector<std::unique_ptr<Bullet>> pendingBullets_; // bulletsのUpdate中に生成された弾(ループ後にbulletsへ合流).
+	bool isUpdatingBullets_ = false;
 	std::vector<std::unique_ptr<Wave>> waves;
 	std::vector<std::unique_ptr<Spike>> spikes;
 	std::vector<std::unique_ptr<Explode>> explodes;

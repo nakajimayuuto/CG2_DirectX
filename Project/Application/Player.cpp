@@ -12,7 +12,7 @@ void Player::Initialize() {
 	/// HPGauge.
 	maxHP_ = kBaseMaxHP;
 	currentHP_ = maxHP_;
-	maxEXP_ = 20.0f;
+	maxEXP_ = 50.0f;
 	currentEXP_ = 0.0f;
 
 	hpGauge_ = std::make_unique<HPGauge>();

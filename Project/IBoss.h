@@ -1,10 +1,34 @@
 #pragma once
 #include "IEnemy.h"
 #include "HPGauge.h"
+enum class Attacks {
+	kAttack1,
+	kAttack2,
+	kAttack3,
+	kLastJarona,
+};
+
 class IBoss :public IEnemy{
 protected:
 	void TemplateBossInitialize();
+	
+	void AttackInitialize();
+	void AttackUpdate();
+	void AttackFinished();
+	void NextAttackPhase(float timerMax);
+	// 派生クラスが実装する：攻撃ごとの初期化と更新.
+	virtual void CallAttackInitialize(Attacks attack) = 0;
+	virtual void CallAttackUpdate(Attacks attack) = 0;
 protected:
+	Attacks currentAttack_ = Attacks::kAttack1; // 現在の攻撃.
+	std::optional<Attacks> attackRequest_ = std::nullopt; // 次の攻撃リクエスト.
+
+	bool isPlayAttack_;
+
+	float currentAttackTimer_ = 0.0f;
+	float kMaxAttackTimer = 1.0f;
+	uint32_t currentAttackPhase;
+
 	std::unique_ptr<HPGauge> hpGauge_;
 };
 

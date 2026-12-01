@@ -121,7 +121,7 @@ void GoldEntity::OnCollision(Collider* other) {
 	switch (UpgradeManager::GetInstance()->GetLevel(UpgradeName::kEnemyLevelUp))
 	{
 	case 0:
-		goldAmount = 1;
+		goldAmount = 5;
 		break;
 	case 1:
 		goldAmount = 10;

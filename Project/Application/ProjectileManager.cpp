@@ -7,6 +7,8 @@ ProjectileManager* ProjectileManager::GetInstance() {
 
 void ProjectileManager::Initialize() {
 	bullets.clear();
+	pendingBullets_.clear();
+	isUpdatingBullets_ = false;
 	waves.clear();
 	spikes.clear();
 	explodes.clear();
@@ -26,6 +28,8 @@ void ProjectileManager::Update() {
 		LightManager::GetInstance()->SetLightIsActive(name, false);
 	}
 
+	// ループ中にbulletsへpush_backすると再確保でイテレータが壊れるので、生成分はpendingBullets_へ逃がす.
+	isUpdatingBullets_ = true;
 	for (auto& bullet : bullets) {
 		bullet->Update();
 #ifndef _DEBUG
@@ -38,6 +42,13 @@ void ProjectileManager::Update() {
 		}
 #endif // _DEBUG
 	}
+	isUpdatingBullets_ = false;
+
+	// Update中に生成された弾を合流.
+	for (auto& pending : pendingBullets_) {
+		bullets.push_back(std::move(pending));
+	}
+	pendingBullets_.clear();
 
 	for (auto it = bullets.begin(); it != bullets.end(); ) {
 		if (!(*it)->GetIsActive()) {
@@ -144,10 +155,11 @@ void ProjectileManager::CreateBullet(const Transform& transform, const Vector3& 
 	bullet = std::make_unique<Bullet>();
 	bullet->Initialize(transform, velocity, type, colliderName, damage, damageCoolTime);
 	bullet->SetDiffusionAmount(diffusionAmount);
-	if (bullet->GetType() == BulletType::kNormal) {
-
+	if (isUpdatingBullets_) {
+		pendingBullets_.push_back(std::move(bullet));
+	} else {
+		bullets.push_back(std::move(bullet));
 	}
-	bullets.push_back(std::move(bullet));
 }
 
 void ProjectileManager::CreateDiffusionBullet(const Transform& transform, const Vector3& velocity, BulletType type, CollisionAttributeName colliderName, float damage, float damageCoolTime, float diffusionRadian, uint32_t amount) {
@@ -210,11 +222,13 @@ void ProjectileManager::CreateTutorialObstacle(const Vector3& position, Tutorial
 void (Bullet::* Bullet::pInitializeFunc[])() = {
 		&Bullet::PlayerInitialize,
 		&Bullet::NormalInitialize,
+		&Bullet::ExplodeInitialize,
 };
 
 void (Bullet::* Bullet::pUpdateFunc[])() = {
 		&Bullet::NormalUpdate,
 		&Bullet::NormalUpdate,
+		&Bullet::ExplodeUpdate,
 };
 
 void Bullet::Initialize(const Transform& transform, const Vector3& velocity, BulletType type, CollisionAttributeName colliderName, float damage, float damageCoolTime) {
@@ -247,6 +261,8 @@ void Bullet::Initialize(const Transform& transform, const Vector3& velocity, Bul
 	damage_ = damage;
 	damageCoolTime_ = damageCoolTime;
 	(this->*pInitializeFunc[static_cast<size_t>(type_)])();
+
+	currentSize_ = transform.scale;
 }
 
 void Bullet::Update() {
@@ -334,6 +350,12 @@ void Bullet::NormalUpdate() {
 		isActive_ = false;
 	}
 
+
+
+	if (lifeTimer_ >= lifeTimeMax_ - 1.0f) {
+		transform_.scale = Easing(currentSize_, {0.0f,0.0f,0.0f},lifeTimer_ - (lifeTimeMax_ - 1.0f),1.0f,EaseType::kEaseIn);
+	}
+	
 	if (type_ == BulletType::kPlayer) {
 		damage_ = baseDamage_ * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerDamageScale);
 	} else {
@@ -347,6 +369,41 @@ void Bullet::NormalUpdate() {
 	modelTransform_.rotate.y += kModelRotateSpeed * DeltaTime::GetInstance()->GetGameTime();
 	emitter_->SetTransform(transform_);
 	emitter_->Update();
+}
+
+void Bullet::ExplodeInitialize(){
+	emitter_ = std::make_unique<Emitter>();
+	emitter_->Initialize(transform_, 1, 0.1f);
+	emitter_->SetParticle(ParticleManager::GetInstance()->GetParticles("cross"));
+	maxHP_ = 300.0f;
+	currentHP_ = maxHP_;
+	lifeTimeMax_ = 10.0f;
+	damageCoolTimeMax_ = 0.5f;
+	baseDamage_ = damage_;
+	velocity_ = { 10.0f,0.0f,0.0f };
+}
+
+void Bullet::ExplodeUpdate(){
+	if (lifeTimer_ >= lifeTimeMax_) {
+		ProjectileManager::GetInstance()->CreateDiffusionBullet(
+			Transform::GetInitialValue(
+				{ 1.0f,1.0f,1.0f }, {0.0f,0.0f,0.0f},transform_.GetWorldPosition()
+			), velocity_, BulletType::kNormal, kCollisionEnemyAttack, 100.0f, 0.5f, Radian(11.25f), 32);
+
+		ProjectileManager::GetInstance()->CreateDiffusionBullet(
+			Transform::GetInitialValue(
+				{ 1.0f,1.0f,1.0f }, {0.0f,0.0f,0.0f},transform_.GetWorldPosition()
+			), velocity_ * 2.0f, BulletType::kNormal, kCollisionEnemyAttack, 100.0f, 0.5f, Radian(11.25f), 32);
+
+		ProjectileManager::GetInstance()->CreateDiffusionBullet(
+			Transform::GetInitialValue(
+				{ 1.0f,1.0f,1.0f }, {0.0f,0.0f,0.0f},transform_.GetWorldPosition()
+			), velocity_ * 3.0f, BulletType::kNormal, kCollisionEnemyAttack, 100.0f, 0.5f, Radian(11.25f), 32);
+		
+		isActive_ = false;
+	} else if(lifeTimer_ <= 0.5f){
+		transform_.scale = Easing({ 0.0f,0.0f,0.0f }, {3.0f,3.0f,3.0f},lifeTimer_,0.5f,EaseType::kEaseOut);
+	}
 }
 
 void Bullet::BounsInitialize() {

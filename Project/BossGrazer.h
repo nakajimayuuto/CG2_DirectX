@@ -7,6 +7,15 @@ public:
 	void Update() override;
 
 	void Draw() override;
+
+	void RushInitialize();
+	void RushUpdate();
+
 private:
+	void CallAttackInitialize(Attacks attack) override;
+	void CallAttackUpdate(Attacks attack) override;
+
+	static void (BossGrazer::* pInitializeFunc[])();
+	static void (BossGrazer::* pUpdateFunc[])();
 };
 
