@@ -54,7 +54,7 @@ void EnemyManager::Draw() {
 	}
 }
 
-void EnemyManager::SpawnEnemy(const Vector3 position){
+void EnemyManager::SpawnEnemy(const Vector3 position) {
 	std::unique_ptr<IEnemy> enemy = std::make_unique<ShotEnemy>();
 	enemy->Initialize();
 	if (targetTransform_) {
@@ -64,7 +64,7 @@ void EnemyManager::SpawnEnemy(const Vector3 position){
 	enemies_.push_back(std::move(enemy));
 }
 
-void EnemyManager::SpawnGold(const Vector3 position){
+void EnemyManager::SpawnGold(const Vector3 position) {
 	std::unique_ptr<GoldEntity> gold = std::make_unique<GoldEntity>();
 	gold->Initialize();
 	if (targetTransform_) {
@@ -75,15 +75,41 @@ void EnemyManager::SpawnGold(const Vector3 position){
 
 }
 
-void EnemyManager::SpawnUpdate(){
+void EnemyManager::SpawnUpdate() {
 }
 
-void GoldEntity::OnCollision(Collider* other){
-	UpgradeManager::GetInstance()->AddGold(GoldType::kGold,1);
+void GoldEntity::OnCollision(Collider* other) {
+	uint32_t goldAmount = 10;
+	switch (UpgradeManager::GetInstance()->GetLevel(UpgradeName::kEnemyLevelUp))
+	{
+	case 0:
+		goldAmount = 1;
+		break;
+	case 1:
+		goldAmount = 10;
+		break;
+	case 2:
+		goldAmount = 20;
+		break;
+	case 3:
+		goldAmount = 30;
+		break;
+	case 4:
+		goldAmount = 40;
+		break;
+	case 5:
+		goldAmount = 50;
+		break;
+	}
+
+	//if (UpgradeManager::GetInstance()->GetLevel(UpgradeName::kEnemyLevelUp) != 0) {
+	//	goldAmount = (10 * UpgradeManager::GetInstance()->GetLevel(UpgradeName::kEnemyLevelUp));
+	//}
+	UpgradeManager::GetInstance()->AddGold(GoldType::kGold, goldAmount);
 	isActive_ = false;
 }
 
-void GoldEntity::Initialize(){
+void GoldEntity::Initialize() {
 	isActive_ = true;
 	transform_.Initialize();
 	transform_.scale = { 0.1f,0.1f,0.1f };
@@ -96,7 +122,7 @@ void GoldEntity::Initialize(){
 	currentSpeed_ = 0.0f;
 }
 
-void GoldEntity::Update(){
+void GoldEntity::Update() {
 	direction_ = targetTransform_->translate - transform_.translate;
 	direction_.y = 0.0f;
 	direction_ = direction_.Normalize();
@@ -111,6 +137,6 @@ void GoldEntity::Update(){
 	transform_.translate += velocity_ * DeltaTime::GetInstance()->GetGameTime();
 }
 
-void GoldEntity::Draw(){
-	Renderer::GetInstance()->DrawSphere(transform_,"white_template",{1.0f,1.0f,0.0f,1.0f});
+void GoldEntity::Draw() {
+	Renderer::GetInstance()->DrawSphere(transform_, "white_template", { 1.0f,1.0f,0.0f,1.0f });
 }

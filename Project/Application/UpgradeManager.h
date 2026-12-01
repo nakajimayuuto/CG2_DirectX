@@ -114,7 +114,9 @@ public:
 	const UpgradeData& GetData(UpgradeName upgrade) const { return datas_[Index(upgrade)]; };
 	const std::string& GetName(UpgradeName upgrade) const { return GetData(upgrade).name; };
 	const std::string& GetDescription(UpgradeName upgrade) const { return GetData(upgrade).description; };
-	int GetLevel(UpgradeName upgrade) const { return GetData(upgrade).level; };
+	int GetLevel(UpgradeName upgrade) const { 
+		return GetData(upgrade).level; 
+	};
 	int GetMaxLevel(UpgradeName upgrade) const { return GetData(upgrade).maxLevel; };
 	bool IsMaxLevel(UpgradeName upgrade) const { return GetLevel(upgrade) >= GetMaxLevel(upgrade); };
 	// 現在のレベルの数値(%). 例 : 20.0f → +20%.

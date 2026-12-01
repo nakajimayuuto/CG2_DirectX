@@ -561,12 +561,12 @@ private:
 	};
 	std::map<PrimitiveType, DynamicPrimitivePool> dynamicPrimitivePools_;
 	// 1フレームに描画できる、形が変わる図形の数(種類ごと).
-	const uint32_t maxDynamicPrimitiveNum = 100;
+	const uint32_t maxDynamicPrimitiveNum = 128;
 
 	// Model.
 	std::vector<std::unique_ptr<ModelInstance>> modelInstances;
 	uint32_t currentDrawModelIndex_;
-	const uint32_t maxModelNum = 300;
+	const uint32_t maxModelNum = 1280;
 
 	// Sprite.
 	std::vector<std::unique_ptr<SpriteInstance>> spriteInstances;

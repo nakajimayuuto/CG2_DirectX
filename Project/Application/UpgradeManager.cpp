@@ -82,7 +82,7 @@ void UpgradeManager::Initialize() {
 	//CreateData(UpgradeName::kEnemyLevelUp, "エネミー\nレベルアップ",
 	//	"エネミーレベルアップ", "敵の基礎ステータスが\n上昇する\n強くなる代わりに\n貰えるゴールドも増える\n", GoldType::kGold,10,7.0f,100,100);
 	CreateData(UpgradeName::kEnemyLevelUp, "エネミー\n最大HP上昇",
-		"エネミー最大HP上昇", "敵の最大HPが\n上昇する代わりに\n貰えるゴールドも増える", GoldType::kGold,10,20.0f,100,100);
+		"エネミー最大HP上昇", "敵の最大HPが\n上昇する代わりに\n貰えるゴールドも増える", GoldType::kGold,5,20.0f,100,100);
 
 
 

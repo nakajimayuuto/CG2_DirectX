@@ -396,6 +396,9 @@ void Player::BehaviorRootUpdate() {
 
 	velocity_ = { 0.0f,0.0f,0.0f };
 	InputManager* input = InputManager::GetInstance();
+	float shotCoolTimeMax = kShotCoolTimeMax * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerRate);
+	uint32_t shotAmount = 1 + static_cast<uint32_t>(UpgradeManager::GetInstance()->GetLevel(UpgradeName::kPlayerBullets));
+
 	if (input->IsGamePadConnect()) {
 		if (tutorialUsableMove_) {
 			velocity_ = { input->GetLeftStickDirection().x,0.0f,input->GetLeftStickDirection().y };
@@ -416,7 +419,7 @@ void Player::BehaviorRootUpdate() {
 
 		if (shotCoolTimer_ <= 0.0f) {
 			if (input->PressPadButton(PadButtons::INPUT_R2)) {
-				shotCoolTimer_ = kShotCoolTimeMax * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerRate);
+				shotCoolTimer_ = shotCoolTimeMax;
 				Vector3 direction = { RadianToVector(-targetRotateY + Radian(90.0f)).x,0.0f,RadianToVector(-targetRotateY + Radian(90.0f)).y };
 				ProjectileManager::GetInstance()->CreateDiffusionBullet(
 					Transform::GetInitialValue(
@@ -429,8 +432,8 @@ void Player::BehaviorRootUpdate() {
 					CollisionAttributeName::kCollisionPlayerAttack,
 					10.0f,
 					3.0f,
-					15,
-					1 + static_cast<uint32_t>(UpgradeManager::GetInstance()->GetPercent(UpgradeName::kPlayerBullets))
+					Radian(5.0f),
+					shotAmount
 				);
 			}
 		} else {
@@ -471,7 +474,7 @@ void Player::BehaviorRootUpdate() {
 
 			if (shotCoolTimer_ <= 0.0f) {
 				if (input->PressMouse(MouseButtons::MOUSE_LEFT)) {
-					shotCoolTimer_ = kShotCoolTimeMax;
+					shotCoolTimer_ = shotCoolTimeMax;
 					Vector3 direction = { RadianToVector(-targetRotateY + Radian(90.0f)).x,0.0f,RadianToVector(-targetRotateY + Radian(90.0f)).y };
 					ProjectileManager::GetInstance()->CreateDiffusionBullet(
 						Transform::GetInitialValue(
@@ -484,15 +487,15 @@ void Player::BehaviorRootUpdate() {
 						CollisionAttributeName::kCollisionPlayerAttack,
 						10.0f,
 						3.0f,
-						15,
-						1
+						Radian(5.0f),
+						shotAmount
 					);
 				}
 			} else {
 				shotCoolTimer_ -= DeltaTime::GetInstance()->GetGameTime();
 			}
 		}
-
+		
 		velocity_ = velocity_.Normalize() * currentSpeed_;
 	}
 

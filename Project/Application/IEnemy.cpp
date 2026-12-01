@@ -17,7 +17,7 @@ void IEnemy::OnCollision(Collider* other) {
 			uint32_t exp = other->GetDamageType();
 			exp += static_cast<uint32_t>(damage_);
 			other->SetDamageType(exp);
-			currentHP_ -= other->GetDamage() * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerGrazeDamage);
+			currentDamage = other->GetDamage() * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerGrazeDamage);
 			damageCoolTimer_ = damageCoolTimeMax_;
 		} else {
 			return;
@@ -38,9 +38,6 @@ void IEnemy::OnCollision(Collider* other) {
 	ParticleManager::GetInstance()->SpawnNumbers(currentDamage, damageTransform, { 0.5f,0.5f,1.0f });
 
 	uint32_t goldAmount = 10;
-	if (UpgradeManager::GetInstance()->GetLevel(UpgradeName::kEnemyLevelUp) != 0) {
-		goldAmount = (100 * UpgradeManager::GetInstance()->GetLevel(UpgradeName::kEnemyLevelUp));
-	}
 
 	if (currentHP_ <= 0.0f) {
 		isActive_ = false;
