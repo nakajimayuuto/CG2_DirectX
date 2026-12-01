@@ -293,13 +293,20 @@ void Bullet::OnCollision(Collider* other) {
 
 	other->SetDebugColor({ 1.0f,1.0f,0.0f,1.0f });
 	uint32_t exp = other->GetDamageType();
-	exp += static_cast<uint32_t>(damage_);
-	other->SetDamageType(exp);
 	currentHP_ -= other->GetDamage() * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerGrazeDamage);
 	damageCoolTimer_ = damageCoolTimeMax_;
+
+	if (currentHP_ <= 0.0f) {
+		isActive_ = false;
+		exp += static_cast<uint32_t>(damage_ * 5.0f);
+		other->SetDamageType(exp);
+	} else {
+		exp += static_cast<uint32_t>(damage_);
+		other->SetDamageType(exp);
+	}
 }
 
-void Bullet::PlayerInitialize(){
+void Bullet::PlayerInitialize() {
 	collisionAttribute_ = CollisionManager::GetInstance()->GetCollisionAttribute(kCollisionPlayerAttack);
 	collisionMask_ = CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionEnemy);
 	emitter_ = std::make_unique<Emitter>();

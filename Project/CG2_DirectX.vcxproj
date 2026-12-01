@@ -54,6 +54,7 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
     </ClCompile>
     <ClCompile Include="Application\IEnemy.cpp" />
+    <ClCompile Include="IBoss.cpp" />
     <ClCompile Include="Managers\DialogBoxManager.cpp" />
     <ClCompile Include="Managers\GuiNode.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
@@ -285,6 +286,7 @@
     <ClInclude Include="Engine\SystemFile\Framework.h" />
     <ClInclude Include="Engine\Math\Keyframe.h" />
     <ClInclude Include="Application\IEnemy.h" />
+    <ClInclude Include="IBoss.h" />
     <ClInclude Include="Managers\GuiNode.h" />
     <ClInclude Include="Managers\ImGuiManager.h" />
     <ClInclude Include="Engine\Renderer\ParticleNodeMove.h" />

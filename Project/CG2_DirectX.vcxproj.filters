@@ -498,14 +498,17 @@
     <ClCompile Include="Application\EnemyManager.cpp">
       <Filter>Application\Enemy\EnemyManager</Filter>
     </ClCompile>
-    <ClCompile Include="Application\IEnemy.cpp">
-      <Filter>Application\Enemy</Filter>
-    </ClCompile>
     <ClCompile Include="Application\ShotEnemy.cpp">
       <Filter>Application\Enemy</Filter>
     </ClCompile>
     <ClCompile Include="BossGrazer.cpp">
       <Filter>Application\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\IEnemy.cpp">
+      <Filter>Application\Enemy\EnemyManager</Filter>
+    </ClCompile>
+    <ClCompile Include="IBoss.cpp">
+      <Filter>Application\Enemy\EnemyManager</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -764,14 +767,17 @@
     <ClInclude Include="Application\EnemyManager.h">
       <Filter>Application\Enemy\EnemyManager</Filter>
     </ClInclude>
-    <ClInclude Include="Application\IEnemy.h">
-      <Filter>Application\Enemy</Filter>
-    </ClInclude>
     <ClInclude Include="Application\ShotEnemy.h">
       <Filter>Application\Enemy</Filter>
     </ClInclude>
     <ClInclude Include="BossGrazer.h">
       <Filter>Application\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\IEnemy.h">
+      <Filter>Application\Enemy\EnemyManager</Filter>
+    </ClInclude>
+    <ClInclude Include="IBoss.h">
+      <Filter>Application\Enemy\EnemyManager</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

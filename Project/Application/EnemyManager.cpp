@@ -54,13 +54,51 @@ void EnemyManager::Draw() {
 	}
 }
 
-void EnemyManager::SpawnEnemy(const Vector3 position) {
-	std::unique_ptr<IEnemy> enemy = std::make_unique<ShotEnemy>();
-	enemy->Initialize();
-	if (targetTransform_) {
-		enemy->SetTargetTransform(targetTransform_);
+void EnemyManager::SpawnEnemy(const Vector3 position, EnemyType type) {
+	std::unique_ptr<IEnemy> enemy;
+	switch (type){
+	case EnemyType::kShotEnemy:
+		enemy = std::make_unique<ShotEnemy>();
+		enemy->Initialize();
+		if (targetTransform_) {
+			enemy->SetTargetTransform(targetTransform_);
+		}
+		enemy->SetPosition(position);
+		break;
+	default:
+		enemy = std::make_unique<ShotEnemy>();
+		enemy->Initialize();
+		if (targetTransform_) {
+			enemy->SetTargetTransform(targetTransform_);
+		}
+		enemy->SetPosition(position);
+		break;
 	}
-	enemy->SetPosition(position);
+	enemies_.push_back(std::move(enemy));
+}
+
+void EnemyManager::SpawnBoss(const Vector3 position, BossType type) {
+	std::unique_ptr<IEnemy> enemy;
+	switch (type) {
+	case BossType::kGrazer:
+		enemy = std::make_unique<BossGrazer>();
+		enemy->Initialize();
+		if (targetTransform_) {
+			enemy->SetTargetTransform(targetTransform_);
+		}
+		enemy->SetPosition(position);
+		break;
+	default:
+		enemy = std::make_unique<ShotEnemy>();
+		enemy->Initialize();
+		if (targetTransform_) {
+			enemy->SetTargetTransform(targetTransform_);
+		}
+		enemy->SetPosition(position);
+		break;
+	}
+
+
 	enemies_.push_back(std::move(enemy));
 }
 

@@ -1,6 +1,7 @@
 #pragma once
 #include "IEnemy.h"
 #include "ShotEnemy.h"
+#include "BossGrazer.h"
 class GoldEntity : public BaseEntityCharactor {
 public:
 	void SetTargetTransform(Transform* transform) { targetTransform_ = transform; };
@@ -33,6 +34,14 @@ private:
 	bool isMoveForward = false;
 };
 
+enum class EnemyType {
+	kShotEnemy,
+};
+
+enum class BossType {
+	kGrazer,
+};
+
 class EnemyManager{
 public:
 	static EnemyManager* GetInstance();
@@ -43,7 +52,8 @@ public:
 
 	void Draw();
 
-	void SpawnEnemy(const Vector3 position);
+	void SpawnEnemy(const Vector3 position,EnemyType type);
+	void SpawnBoss(const Vector3 position,BossType type);
 
 	void SpawnGold(const Vector3 position);
 
