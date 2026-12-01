@@ -36,6 +36,8 @@ private:
 
 enum class EnemyType {
 	kShotEnemy,
+	kTutorialTarget, // チュートリアル専用 : 攻撃も移動もしない敵.
+	kTutorialGrazer, // チュートリアル専用 : 止まって撃つ無敵の敵.
 };
 
 enum class BossType {
@@ -60,6 +62,12 @@ public:
 	void SetTargetTransform(Transform* transform) { targetTransform_ = transform; };
 
 	void SpawnUpdate();
+
+	// 生きている敵の数.
+	size_t GetEnemyCount() const { return enemies_.size(); };
+
+	// 全ての敵を倒す(財貨は落とさない).
+	void KillAllEnemies();
 private:
 	std::vector<std::unique_ptr<IEnemy>> enemies_;
 	std::vector<std::unique_ptr<GoldEntity>> golds_;

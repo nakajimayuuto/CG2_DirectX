@@ -263,6 +263,8 @@
     <ClCompile Include="Application\Player.cpp" />
     <ClCompile Include="Application\Scene\GameScene.cpp" />
     <ClCompile Include="Application\Scene\TitleScene.cpp" />
+    <ClCompile Include="Application\Scene\TutorialScene.cpp" />
+    <ClCompile Include="Application\TutorialEnemy.cpp" />
     <ClCompile Include="Application\Skydome.cpp" />
     <ClCompile Include="Managers\SrvManager.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
@@ -367,6 +369,8 @@
     <ClInclude Include="Application\Scene\GameScene.h" />
     <ClInclude Include="Application\Scene\IScene.h" />
     <ClInclude Include="Application\Scene\TitleScene.h" />
+    <ClInclude Include="Application\Scene\TutorialScene.h" />
+    <ClInclude Include="Application\TutorialEnemy.h" />
     <ClInclude Include="Application\Skydome.h" />
     <ClInclude Include="Managers\SrvManager.h" />
     <ClInclude Include="Engine\SystemFile\RenderTextureData.h" />

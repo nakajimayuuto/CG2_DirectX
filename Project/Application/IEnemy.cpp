@@ -58,6 +58,16 @@ void IEnemy::OnCollision(Collider* other) {
 	}
 }
 
+void IEnemy::Kill() {
+	if (!isActive_) {
+		return;
+	}
+	isActive_ = false;
+	for (uint32_t i = 0; i < 30; i++) {
+		ParticleManager::GetInstance()->SpawnParticles("death_cross", transform_.GetWorldPosition());
+	}
+}
+
 void IEnemy::ApproachUpdate() {
 	isStandBy_ = false;
 	isMoveForward = true;

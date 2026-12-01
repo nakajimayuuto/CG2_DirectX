@@ -1,5 +1,6 @@
 #include "EnemyManager.h"
 #include "UpgradeManager.h"
+#include "TutorialEnemy.h"
 EnemyManager* EnemyManager::GetInstance() {
 	static EnemyManager instance;
 	return &instance;
@@ -65,6 +66,22 @@ void EnemyManager::SpawnEnemy(const Vector3 position, EnemyType type) {
 		}
 		enemy->SetPosition(position);
 		break;
+	case EnemyType::kTutorialTarget:
+		enemy = std::make_unique<TutorialTargetEnemy>();
+		enemy->Initialize();
+		if (targetTransform_) {
+			enemy->SetTargetTransform(targetTransform_);
+		}
+		enemy->SetPosition(position);
+		break;
+	case EnemyType::kTutorialGrazer:
+		enemy = std::make_unique<TutorialGrazeEnemy>();
+		enemy->Initialize();
+		if (targetTransform_) {
+			enemy->SetTargetTransform(targetTransform_);
+		}
+		enemy->SetPosition(position);
+		break;
 	default:
 		enemy = std::make_unique<ShotEnemy>();
 		enemy->Initialize();
@@ -114,6 +131,13 @@ void EnemyManager::SpawnGold(const Vector3 position) {
 }
 
 void EnemyManager::SpawnUpdate() {
+}
+
+void EnemyManager::KillAllEnemies() {
+	// 次のUpdateで非アクティブな敵がリストから消える.
+	for (auto& enemy : enemies_) {
+		enemy->Kill();
+	}
 }
 
 void GoldEntity::OnCollision(Collider* other) {

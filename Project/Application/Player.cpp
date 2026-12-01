@@ -71,6 +71,14 @@ void Player::Initialize() {
 	LightManager::GetInstance()->GetLightData("player_light")->intensity = 1.0f;
 
 	tutorialTimer_ = 0.0f;
+	levelUpCount_ = 0;
+
+	// 通常は全ての操作を使える(チュートリアルではシーン側から制限する).
+	tutorialUsableMove_ = true;
+	tutorialUsableJump_ = true;
+	tutorialUsableDash_ = true;
+	tutorialUsableAttack_ = true;
+	tutorialUsableShop_ = true;
 
 	isImmune_ = false;
 
@@ -377,6 +385,7 @@ void Player::BehaviorRootUpdate() {
 	}
 
 	if (currentEXP_ >= maxEXP_) {
+		levelUpCount_++;
 		currentEXP_ = 0;
 		maxEXP_ = static_cast<float>(static_cast<int>(maxEXP_ * 1.5f));
 		expGauge_->ChangeMax(maxEXP_);
@@ -411,14 +420,14 @@ void Player::BehaviorRootUpdate() {
 		}
 
 		// A : 強化画面を開く(閉じる操作はUpgradeManager側で行う).
-		if (tutorialUsableMove_ && input->TriggerPadButton(PadButtons::INPUT_A)) {
+		if (tutorialUsableShop_ && input->TriggerPadButton(PadButtons::INPUT_A)) {
 			if (!UpgradeManager::GetInstance()->GetIsActive()) {
 				UpgradeManager::GetInstance()->ChangeUIActive();
 			}
 		}
 
 		if (shotCoolTimer_ <= 0.0f) {
-			if (input->PressPadButton(PadButtons::INPUT_R2)) {
+			if (tutorialUsableAttack_ && input->PressPadButton(PadButtons::INPUT_R2)) {
 				shotCoolTimer_ = shotCoolTimeMax;
 				Vector3 direction = { RadianToVector(-targetRotateY + Radian(90.0f)).x,0.0f,RadianToVector(-targetRotateY + Radian(90.0f)).y };
 				ProjectileManager::GetInstance()->CreateDiffusionBullet(
@@ -466,14 +475,14 @@ void Player::BehaviorRootUpdate() {
 			targetRotateY = -VectorToRadian({ targetDir.x,targetDir.z }) + Radian(90.0f);
 
 			// Space : 強化画面を開く(閉じる操作はUpgradeManager側で行う).
-			if (input->TriggerKey(DIK_SPACE)) {
+			if (tutorialUsableShop_ && input->TriggerKey(DIK_SPACE)) {
 				if (!UpgradeManager::GetInstance()->GetIsActive()) {
 					UpgradeManager::GetInstance()->ChangeUIActive();
 				}
 			}
 
 			if (shotCoolTimer_ <= 0.0f) {
-				if (input->PressMouse(MouseButtons::MOUSE_LEFT)) {
+				if (tutorialUsableAttack_ && input->PressMouse(MouseButtons::MOUSE_LEFT)) {
 					shotCoolTimer_ = shotCoolTimeMax;
 					Vector3 direction = { RadianToVector(-targetRotateY + Radian(90.0f)).x,0.0f,RadianToVector(-targetRotateY + Radian(90.0f)).y };
 					ProjectileManager::GetInstance()->CreateDiffusionBullet(
@@ -556,11 +565,8 @@ void Player::BehaviorAttackFinished() {
 }
 
 void Player::CheckTutorialFlag() {
-	tutorialUsableMove_ = true;
-	tutorialUsableJump_ = true;
-	tutorialUsableDash_ = true;
-	tutorialUsableAttack_ = true;
-
+	// 操作の可否はInitializeで全て可能にし、チュートリアル時はSetTutorialUsable〜で変更する.
+	// (ここで毎フレーム上書きするとシーン側からの制限が効かなくなるので何もしない)
 }
 
 void Player::CheckTutorialUpdate() {

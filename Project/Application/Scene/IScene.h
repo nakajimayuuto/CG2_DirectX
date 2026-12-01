@@ -2,6 +2,7 @@
 enum class SceneName {
 	kGameScene,
 	kTitleScene,
+	kTutorialScene,
 };
 
 class IScene {

@@ -66,6 +66,22 @@ public:
 	void SetTutorialMaxClamp(float positionZ) { tutorialClampMaxPosZ_ = positionZ; };
 
 	bool GetIsDeath() { return isDeath_; };
+
+	/*=============================================================
+	チュートリアル用.
+	=============================================================*/
+	// 移動できるか(falseの間は移動入力を受け付けない).
+	void SetTutorialUsableMove(bool isUsable) { tutorialUsableMove_ = isUsable; };
+	// ショットを撃てるか.
+	void SetTutorialUsableShot(bool isUsable) { tutorialUsableAttack_ = isUsable; };
+	// ショップ(強化画面)を開けるか.
+	void SetTutorialUsableShop(bool isUsable) { tutorialUsableShop_ = isUsable; };
+
+	float GetCurrentEXP() const { return currentEXP_; };
+	float GetMaxEXP() const { return maxEXP_; };
+	// currentEXP_がmaxEXP_以上になった(レベルアップした)回数.
+	// currentEXP_は同じフレームで0に戻るため、外部からはこの回数の増加で判定する.
+	uint32_t GetLevelUpCount() const { return levelUpCount_; };
 private:
 	void SlashEffectCreate(Transform* targetTransform, uint32_t num);
 
@@ -128,6 +144,7 @@ private:
 
 	float currentEXP_;
 	float maxEXP_;
+	uint32_t levelUpCount_ = 0;
 
 	float damageCoolTimer_;
 	float damageCoolTimeMax_;
@@ -180,6 +197,7 @@ private:
 	bool tutorialUsableJump_;
 	bool tutorialUsableDash_;
 	bool tutorialUsableAttack_;
+	bool tutorialUsableShop_;
 
 	float tutorialTimer_;
 

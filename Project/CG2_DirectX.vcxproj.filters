@@ -229,6 +229,9 @@
     <Filter Include="Application\Scene\TitleScene">
       <UniqueIdentifier>{b5ab3c07-8cbf-405a-b63f-1a53b445a335}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Application\Scene\TutorialScene">
+      <UniqueIdentifier>{4e7c2a91-3b5d-4f68-9a1e-2c8d6f0b7e45}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Engine\SystemFile\Framework">
       <UniqueIdentifier>{89f56dd9-582c-49f0-b773-342d7242a6fc}</UniqueIdentifier>
     </Filter>
@@ -510,6 +513,12 @@
     <ClCompile Include="IBoss.cpp">
       <Filter>Application\Enemy\EnemyManager</Filter>
     </ClCompile>
+    <ClCompile Include="Application\TutorialEnemy.cpp">
+      <Filter>Application\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\Scene\TutorialScene.cpp">
+      <Filter>Application\Scene\TutorialScene</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="externals\imgui\imconfig.h">
@@ -607,6 +616,12 @@
     </ClInclude>
     <ClInclude Include="Application\Scene\IScene.h">
       <Filter>Application\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\Scene\TutorialScene.h">
+      <Filter>Application\Scene\TutorialScene</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\TutorialEnemy.h">
+      <Filter>Application\Enemy</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Math\Random.h">
       <Filter>Engine\Math\Random</Filter>

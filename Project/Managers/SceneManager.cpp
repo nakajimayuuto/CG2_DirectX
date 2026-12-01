@@ -1,6 +1,7 @@
 #include "SceneManager.h"
 #include "../Scene/GameScene.h"
 #include "../Scene/TitleScene.h"
+#include "../Scene/TutorialScene.h"
 #include "InputManager.h"
 #include "ImGuiManager.h"
 #include "SoundManager.h"
@@ -121,6 +122,9 @@ void SceneManager::CreateScene(SceneName name) {
 		break;
 	case SceneName::kTitleScene:
 		currentScene_ = std::make_unique<TitleScene>();
+		break;
+	case SceneName::kTutorialScene:
+		currentScene_ = std::make_unique<TutorialScene>();
 		break;
 	}
 

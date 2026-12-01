@@ -9,6 +9,9 @@ public:
 	void OnCollision([[maybe_unused]] Collider* other) override;
 
 	bool GetIsActive() { return isActive_; };
+
+	// HPに関係なく倒す(財貨は落とさない). チュートリアルなどで使う.
+	void Kill();
 protected:
 	void ApproachUpdate();
 
