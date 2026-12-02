@@ -24,6 +24,7 @@ void IBoss::AttackInitialize() {
 	currentAttackTimer_ = 0.0f; // 攻撃のタイマー.
 	kMaxAttackTimer = 0.0f; // 攻撃のタイマー最大値.
 	currentAttackPhase = 0; // 攻撃のフェーズ.
+	currentAttack_ = attackRequest_.value();
 
 	CallAttackInitialize(currentAttack_);
 }

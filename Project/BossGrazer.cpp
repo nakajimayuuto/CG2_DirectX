@@ -2,10 +2,12 @@
 #include "ProjectileManager.h"
 void (BossGrazer::* BossGrazer::pInitializeFunc[])() = {
 		&BossGrazer::RushInitialize,
+		&BossGrazer::RotateInitialize,
 };
 
 void (BossGrazer::* BossGrazer::pUpdateFunc[])() = {
 		&BossGrazer::RushUpdate,
+		&BossGrazer::RotateUpdate,
 };
 
 void BossGrazer::CallAttackInitialize(Attacks attack) {
@@ -28,7 +30,7 @@ void BossGrazer::Update() {
 	}
 
 	if (WaitTimerFinish()) {
-		attackRequest_ = Attacks::kAttack1;
+		attackRequest_ = Attacks::kAttack2;
 		//RandomAttackSelect(2);
 	}
 
@@ -55,12 +57,52 @@ void BossGrazer::RushUpdate() {
 			float radDir = VectorToRadian({ direction_.x,direction_.z });
 
 			Vector3 targetPos;
-			for (uint32_t i = 0;i<3; i++) {
-				targetPos = Vector3( RadianToVector(radDir + (static_cast<float>(i) * bombRadian)).x,0.0f, RadianToVector(radDir + (static_cast<float>(i) * bombRadian)).y) * bombLength_;
+			for (uint32_t i = 0; i < 3; i++) {
+				targetPos = Vector3(RadianToVector(radDir + (static_cast<float>(i) * bombRadian)).x, 0.0f, RadianToVector(radDir + (static_cast<float>(i) * bombRadian)).y) * bombLength_;
 				ProjectileManager::GetInstance()->CreateBullet(
 					transform_,
 					targetPos, BulletType::kExplode, kCollisionEnemyAttack, 10.0f, 0.5f);
 			}
+
+			NextAttackPhase(1.0f);
+		}
+		break;
+	case 1:
+
+		if (currentAttackTimer_ >= kMaxAttackTimer) {
+
+			NextAttackPhase(10.0f);
+		}
+		break;
+	case 2:
+
+		if (currentAttackTimer_ >= kMaxAttackTimer) {
+
+			NextAttackPhase(3.0f);
+		}
+		break;
+	case 3:
+
+		if (currentAttackTimer_ >= kMaxAttackTimer) {
+			AttackFinished();
+		}
+		break;
+	}
+}
+
+void BossGrazer::RotateInitialize() {
+	kMaxAttackTimer = 1.0f;
+	rotateTransform_.Initialize();
+}
+
+void BossGrazer::RotateUpdate() {
+	switch (currentAttackPhase) {
+	case 0:
+		if (currentAttackTimer_ >= kMaxAttackTimer) {
+			transform_.SetParent(&rotateTransform_);
+			ProjectileManager::GetInstance()->CreateDiffusionBullet(transform_,{ 10.0f,0.0f,0.0f }, BulletType::kLoopBoss, kCollisionEnemyAttack, 10.0f, 0.5f,45.0f,8);
+			transform_.ClearParent();
+			rotateTransform_.SetParent(&transform_);
 
 			NextAttackPhase(1.0f);
 		}

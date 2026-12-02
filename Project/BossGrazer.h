@@ -11,6 +11,8 @@ public:
 	void RushInitialize();
 	void RushUpdate();
 
+	void RotateInitialize();
+	void RotateUpdate();
 private:
 	void CallAttackInitialize(Attacks attack) override;
 	void CallAttackUpdate(Attacks attack) override;
@@ -20,5 +22,7 @@ private:
 private:
 	float bombLength_ = 0.0f;
 	float bombRadian = Radian(15.0f);
+
+	Transform rotateTransform_;
 };
 
