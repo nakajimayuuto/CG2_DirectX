@@ -17,5 +17,8 @@ private:
 
 	static void (BossGrazer::* pInitializeFunc[])();
 	static void (BossGrazer::* pUpdateFunc[])();
+private:
+	float bombLength_ = 0.0f;
+	float bombRadian = Radian(15.0f);
 };
 

@@ -362,19 +362,29 @@ void Player::BehaviorRootInitialize() {
 void Player::BehaviorRootUpdate() {
 	attackCollider_.SetDebugColor({ 1.0f,1.0f,1.0f,1.0f });
 	attackCollider_.SetRadius(kBaseGrazeAria * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerGrazeArea));
+	float preHP = currentHP_;
 	if (attackCollider_.GetOnCollision()) {
 		attackCollider_.SetOnCollision(false);
 		currentEXP_ += static_cast<float>(attackCollider_.GetDamageType());
 		if (UpgradeManager::GetInstance()->GetLevel(UpgradeName::kGrazeHeal) != 0) {
-			currentHP_ += static_cast<float>(attackCollider_.GetDamageType()) 
-				* 0.1f 
-				* UpgradeManager::GetInstance()->GetRate(UpgradeName::kGrazeHeal)
+			currentHP_ += static_cast<float>(attackCollider_.GetDamageType())
+				* 0.1f
 				* UpgradeManager::GetInstance()->GetRate(UpgradeName::kHealIncreesed);
 		}
 		attackCollider_.SetDamageType(0);
 	}
 
 	currentHP_ += UpgradeManager::GetInstance()->GetPlayerHeal();
+	if (currentHP_ > maxHP_) {
+		currentHP_ = maxHP_;
+	}
+
+	if (preHP != currentHP_) {
+		Transform healTransform = transform_;
+		healTransform.translate += Random::GetInstance()->RandomVector3(-Vector3(colliderSize_.x / 2.0f, 0.5f, colliderSize_.z / 2.0f), Vector3(colliderSize_.x / 2.0f, 0.5f, colliderSize_.z / 2.0f));
+		healTransform.translate.y += 1.5f;
+		ParticleManager::GetInstance()->SpawnNumbers(currentHP_ - preHP, healTransform, { 0.5f,1.0f,0.5f });
+	}
 	UpgradeManager::GetInstance()->SetPlayerHeal(0.0f);
 	float preMax = maxHP_;
 	maxHP_ = kBaseMaxHP * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerMaxHP);
@@ -408,81 +418,27 @@ void Player::BehaviorRootUpdate() {
 	float shotCoolTimeMax = kShotCoolTimeMax * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerRate);
 	uint32_t shotAmount = 1 + static_cast<uint32_t>(UpgradeManager::GetInstance()->GetLevel(UpgradeName::kPlayerBullets));
 
-	if (input->IsGamePadConnect()) {
-		if (tutorialUsableMove_) {
-			velocity_ = { input->GetLeftStickDirection().x,0.0f,input->GetLeftStickDirection().y };
-			velocity_ = velocity_.Normalize() * currentSpeed_;
-		}
-
-		if (input->GetRightStickDirection().x != 0.0f || input->GetRightStickDirection().y != 0.0f) {
-			targetRotateY = -VectorToRadian(input->GetRightStickDirection()) + Radian(90.0f);
-			isChangeDirection_ = true;
-		}
-
-		// A : 強化画面を開く(閉じる操作はUpgradeManager側で行う).
-		if (tutorialUsableShop_ && input->TriggerPadButton(PadButtons::INPUT_A)) {
-			if (!UpgradeManager::GetInstance()->GetIsActive()) {
-				UpgradeManager::GetInstance()->ChangeUIActive();
-			}
-		}
-
-		if (shotCoolTimer_ <= 0.0f) {
-			if (tutorialUsableAttack_ && input->PressPadButton(PadButtons::INPUT_R2)) {
-				shotCoolTimer_ = shotCoolTimeMax;
-				Vector3 direction = { RadianToVector(-targetRotateY + Radian(90.0f)).x,0.0f,RadianToVector(-targetRotateY + Radian(90.0f)).y };
-				ProjectileManager::GetInstance()->CreateDiffusionBullet(
-					Transform::GetInitialValue(
-						{ 1.0f,1.0f,1.0f },
-						{ transform_.rotate.x,targetRotateY,transform_.rotate.z },
-						transform_.GetWorldPosition()
-					),
-					direction.Normalize() * 20.0f,
-					BulletType::kPlayer,
-					CollisionAttributeName::kCollisionPlayerAttack,
-					10.0f,
-					3.0f,
-					Radian(5.0f),
-					shotAmount
-				);
-			}
-		} else {
-			shotCoolTimer_ -= DeltaTime::GetInstance()->GetGameTime();
-		}
-	} else {
-		if (tutorialUsableMove_) {
-			isChangeDirection_ = true;
-			if (input->PressKey(DIK_W)) {
-				velocity_.z += 1.0f;
+	if (DeltaTime::GetInstance()->GetGameTimeSpeed() != 0.0f) {
+		if (input->IsGamePadConnect()) {
+			if (tutorialUsableMove_) {
+				velocity_ = { input->GetLeftStickDirection().x,0.0f,input->GetLeftStickDirection().y };
+				velocity_ = velocity_.Normalize() * currentSpeed_;
 			}
 
-			if (input->PressKey(DIK_S)) {
-				velocity_.z -= 1.0f;
+			if (input->GetRightStickDirection().x != 0.0f || input->GetRightStickDirection().y != 0.0f) {
+				targetRotateY = -VectorToRadian(input->GetRightStickDirection()) + Radian(90.0f);
+				isChangeDirection_ = true;
 			}
 
-			if (input->PressKey(DIK_A)) {
-				velocity_.x -= 1.0f;
-			}
-
-			if (input->PressKey(DIK_D)) {
-				velocity_.x += 1.0f;
-			}
-			Vector2 mousePos = input->GetMouseUIPos();
-			Vector3 mouseWorldPos = Camera::GetInstance()->UIToWorld(mousePos, 0.0f);
-			Vector3 targetDir = mouseWorldPos - transform_.translate;
-			targetDir.y = 0.0f;
-			targetDir = targetDir.Normalize();
-
-			targetRotateY = -VectorToRadian({ targetDir.x,targetDir.z }) + Radian(90.0f);
-
-			// Space : 強化画面を開く(閉じる操作はUpgradeManager側で行う).
-			if (tutorialUsableShop_ && input->TriggerKey(DIK_SPACE)) {
+			// A : 強化画面を開く(閉じる操作はUpgradeManager側で行う).
+			if (tutorialUsableShop_ && input->TriggerPadButton(PadButtons::INPUT_A)) {
 				if (!UpgradeManager::GetInstance()->GetIsActive()) {
 					UpgradeManager::GetInstance()->ChangeUIActive();
 				}
 			}
 
 			if (shotCoolTimer_ <= 0.0f) {
-				if (tutorialUsableAttack_ && input->PressMouse(MouseButtons::MOUSE_LEFT)) {
+				if (tutorialUsableAttack_ && input->PressPadButton(PadButtons::INPUT_R2)) {
 					shotCoolTimer_ = shotCoolTimeMax;
 					Vector3 direction = { RadianToVector(-targetRotateY + Radian(90.0f)).x,0.0f,RadianToVector(-targetRotateY + Radian(90.0f)).y };
 					ProjectileManager::GetInstance()->CreateDiffusionBullet(
@@ -503,9 +459,65 @@ void Player::BehaviorRootUpdate() {
 			} else {
 				shotCoolTimer_ -= DeltaTime::GetInstance()->GetGameTime();
 			}
+		} else {
+			if (tutorialUsableMove_) {
+				isChangeDirection_ = true;
+				if (input->PressKey(DIK_W)) {
+					velocity_.z += 1.0f;
+				}
+
+				if (input->PressKey(DIK_S)) {
+					velocity_.z -= 1.0f;
+				}
+
+				if (input->PressKey(DIK_A)) {
+					velocity_.x -= 1.0f;
+				}
+
+				if (input->PressKey(DIK_D)) {
+					velocity_.x += 1.0f;
+				}
+				Vector2 mousePos = input->GetMouseUIPos();
+				Vector3 mouseWorldPos = Camera::GetInstance()->UIToWorld(mousePos, 0.0f);
+				Vector3 targetDir = mouseWorldPos - transform_.translate;
+				targetDir.y = 0.0f;
+				targetDir = targetDir.Normalize();
+
+				targetRotateY = -VectorToRadian({ targetDir.x,targetDir.z }) + Radian(90.0f);
+
+				// Space : 強化画面を開く(閉じる操作はUpgradeManager側で行う).
+				if (tutorialUsableShop_ && input->TriggerKey(DIK_SPACE)) {
+					if (!UpgradeManager::GetInstance()->GetIsActive()) {
+						UpgradeManager::GetInstance()->ChangeUIActive();
+					}
+				}
+
+				if (shotCoolTimer_ <= 0.0f) {
+					if (tutorialUsableAttack_ && input->PressMouse(MouseButtons::MOUSE_LEFT)) {
+						shotCoolTimer_ = shotCoolTimeMax;
+						Vector3 direction = { RadianToVector(-targetRotateY + Radian(90.0f)).x,0.0f,RadianToVector(-targetRotateY + Radian(90.0f)).y };
+						ProjectileManager::GetInstance()->CreateDiffusionBullet(
+							Transform::GetInitialValue(
+								{ 1.0f,1.0f,1.0f },
+								{ transform_.rotate.x,targetRotateY,transform_.rotate.z },
+								transform_.GetWorldPosition()
+							),
+							direction.Normalize() * 20.0f,
+							BulletType::kPlayer,
+							CollisionAttributeName::kCollisionPlayerAttack,
+							10.0f,
+							3.0f,
+							Radian(5.0f),
+							shotAmount
+						);
+					}
+				} else {
+					shotCoolTimer_ -= DeltaTime::GetInstance()->GetGameTime();
+				}
+			}
+
+			velocity_ = velocity_.Normalize() * currentSpeed_;
 		}
-		
-		velocity_ = velocity_.Normalize() * currentSpeed_;
 	}
 
 	if (velocity_.x != 0.0f || velocity_.z != 0.0f) {
@@ -519,7 +531,9 @@ void Player::BehaviorRootUpdate() {
 		}
 	}
 
-	transform_.rotate.y = LerpShortAngle(transform_.rotate.y, targetRotateY, kCompletionRate);
+	if (DeltaTime::GetInstance()->GetGameTimeSpeed() != 0.0f) {
+		transform_.rotate.y = LerpShortAngle(transform_.rotate.y, targetRotateY, kCompletionRate);
+	}
 
 	transform_.translate += velocity_ * DeltaTime::GetInstance()->GetGameTime();;
 
@@ -1099,11 +1113,11 @@ void Player::OnCollision([[maybe_unused]] Collider* other) {
 		currentHP_ -= (other->GetDamage() * DifficultyManager::GetInstance()->GetDamageMagnification());
 
 		DeltaTime::GetInstance()->SetHitStop(other->GetDamage() * 0.01f);
-		if (other->GetDamageCoolTime() == -1.0f) {
-			damageCoolTimer_ = 3.0f;
-		} else {
-			damageCoolTimer_ = other->GetDamageCoolTime();
-		}
+		//if (other->GetDamageCoolTime() == -1.0f) {
+		//	damageCoolTimer_ = 3.0f;
+		//} else {
+		damageCoolTimer_ = 0.5f;//other->GetDamageCoolTime();
+		//}
 		SoundManager::GetInstance()->SoundPlay("snd_player_damage", 1.0f, 1.0f, kSoundEffect);
 		ParticleManager::GetInstance()->SpawnNumbers(other->GetDamage(), damageTransform, { 1.0f,0.5f,0.5f });
 		InputManager::GetInstance()->SetVibration(0.1f, 0.1f, 0.5f);

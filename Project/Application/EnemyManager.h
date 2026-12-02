@@ -69,6 +69,10 @@ public:
 	// 全ての敵を倒す(財貨は落とさない).
 	void KillAllEnemies();
 private:
+	static inline const float kEnemySpawnRadius = 15.0f;
+	float enemySpawnTimer_ = 0.0f;
+	float baseEnemySpawnTimeMax_ = 5.0f;
+	float baseEnemySpawnAmount_ = 3;
 	std::vector<std::unique_ptr<IEnemy>> enemies_;
 	std::vector<std::unique_ptr<GoldEntity>> golds_;
 

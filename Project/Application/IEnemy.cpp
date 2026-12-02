@@ -179,4 +179,6 @@ void IEnemy::TemplateInitialize() {
 	isMoveForward = true;
 
 	damageCoolTimeMax_ = 0.5f;
+
+	isBoss_ = false;
 }

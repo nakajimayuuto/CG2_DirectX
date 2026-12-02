@@ -4,6 +4,8 @@ enum class BulletType {
 	kPlayer,
 	kNormal,
 	kExplode,
+	kLoopBoss,
+
 };
 
 class Bullet :Collider{
@@ -34,6 +36,9 @@ private:
 	void ExplodeInitialize();
 	void ExplodeUpdate();
 
+	void LoopBossInitialize();
+	void LoopBossUpdate();
+
 
 	void BounsInitialize();
 	void BounsUpdate();
@@ -45,6 +50,8 @@ private:
 	void SlowSpikeUpdate();
 
 private:
+	Transform* sourceTransform_;
+
 	Transform modelTransform_;
 	Model model_;
 	Vector3 velocity_;
@@ -73,6 +80,15 @@ private:
 
 	float baseSpeed_;
 	float speed_;
+
+	// Explode
+	Vector3 startPos_;
+	Vector3 targetPos_;
+
+	// LoopBullet
+	Transform rotateCenter_;
+
+
 
 	// BounsData
 	float kBounsE_ = 0.7f;

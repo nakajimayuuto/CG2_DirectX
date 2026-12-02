@@ -9,6 +9,10 @@ EnemyManager* EnemyManager::GetInstance() {
 void EnemyManager::Initialize() {
 	enemies_.clear();
 	golds_.clear();
+
+	enemySpawnTimer_ = 0.0f;
+	baseEnemySpawnTimeMax_ = 5.0f;
+	baseEnemySpawnAmount_ = 1;
 }
 
 void EnemyManager::Update() {
@@ -131,6 +135,17 @@ void EnemyManager::SpawnGold(const Vector3 position) {
 }
 
 void EnemyManager::SpawnUpdate() {
+	enemySpawnTimer_ += DeltaTime::GetInstance()->GetGameTime();
+	if (enemySpawnTimer_ >= baseEnemySpawnTimeMax_) {
+		enemySpawnTimer_ -= baseEnemySpawnTimeMax_;
+		float randomDir;
+		Vector3 spawnDir;
+		for (uint32_t i = 0; i < baseEnemySpawnAmount_;i++) {
+			randomDir = Radian(Random::GetInstance()->RandomFloat(0.0f, 359.0f));
+			spawnDir = { RadianToVector(randomDir).x,0.0f,RadianToVector(randomDir).y };
+			SpawnEnemy(targetTransform_->GetWorldPosition() + spawnDir.Normalize() * kEnemySpawnRadius,EnemyType::kShotEnemy);
+		}
+	}
 }
 
 void EnemyManager::KillAllEnemies() {

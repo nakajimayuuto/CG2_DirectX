@@ -75,6 +75,14 @@ void GameScene::Initialize() {
 	UpgradeManager::GetInstance()->DataClear();
 	EnemyManager::GetInstance()->Initialize();
 	EnemyManager::GetInstance()->SetTargetTransform(player_->GetTransform());
+
+	upgradeTimer_ = kUpgradeTimeMax;
+	isBossSpawn_ = false;
+	timerGauge_ = std::make_unique<HPGauge>();
+	timerGauge_->Initialize(&upgradeTimer_, kUpgradeTimeMax, { 1000.0f,20.0f });
+	timerGauge_->SetPosition({ 0.0f,-320.0f });
+	timerGauge_->SetColor({ 1.0f,0.3f,0.3f });
+	timerGauge_->SetBackColor({ 0.0f,0.0f,0.0f });
 }
 
 void GameScene::Update() {
@@ -106,10 +114,15 @@ void GameScene::Update() {
 		UpgradeManager::GetInstance()->AddGold(GoldType::kXP, 5);
 	}
 	if (InputManager::GetInstance()->TriggerKey(DIK_F7)) {
-		EnemyManager::GetInstance()->SpawnEnemy({0.0f,0.0f,0.0f},EnemyType::kShotEnemy);
+		EnemyManager::GetInstance()->SpawnEnemy({ 0.0f,0.0f,0.0f }, EnemyType::kShotEnemy);
 	}
 	if (InputManager::GetInstance()->TriggerKey(DIK_F8)) {
-		EnemyManager::GetInstance()->SpawnBoss({0.0f,0.0f,0.0f},BossType::kGrazer);
+		EnemyManager::GetInstance()->SpawnBoss({ 0.0f,0.0f,0.0f }, BossType::kGrazer);
+		isBossSpawn_ = true;
+		//ProjectileManager::GetInstance()->CreateBullet(Transform::GetInitialValue(), {0.0f,0.0f,0.0f},BulletType::kExplode,kCollisionEnemyAttack,10.0f,0.5f);
+	}
+	if (InputManager::GetInstance()->TriggerKey(DIK_F9)) {
+		upgradeTimer_ = 10.0f;
 		//ProjectileManager::GetInstance()->CreateBullet(Transform::GetInitialValue(), {0.0f,0.0f,0.0f},BulletType::kExplode,kCollisionEnemyAttack,10.0f,0.5f);
 	}
 #endif // _DEBUG
@@ -118,9 +131,9 @@ void GameScene::Update() {
 
 	DirectionalLightData* dData = LightManager::GetInstance()->GetDirectionalLightData();
 
-	ImGui::Text("c%f,%f,%f,%f",dData->color.x, dData->color.y, dData->color.z,dData->color.w);
-	ImGui::Text("d%f,%f,%f",dData->direction.x, dData->direction.y, dData->direction.z);
-	ImGui::Text("i%f",dData->intensity);
+	ImGui::Text("c%f,%f,%f,%f", dData->color.x, dData->color.y, dData->color.z, dData->color.w);
+	ImGui::Text("d%f,%f,%f", dData->direction.x, dData->direction.y, dData->direction.z);
+	ImGui::Text("i%f", dData->intensity);
 
 	ImGui::End();
 
@@ -157,6 +170,14 @@ void GameScene::Update() {
 		}
 	}
 
+	upgradeTimer_ -= DeltaTime::GetInstance()->GetGameTime();
+	if (!isBossSpawn_) {
+		if (upgradeTimer_ <= 0.0f) {
+			EnemyManager::GetInstance()->SpawnBoss({ 0.0f,0.0f,0.0f }, BossType::kGrazer);
+			isBossSpawn_ = true;
+		}
+	}
+
 	tutorialTimer_ += DeltaTime::GetInstance()->GetGameTime();
 
 	//if (tutorialTimer_ >= tutorialTimerMax_) {
@@ -173,6 +194,9 @@ void GameScene::Update() {
 	//}
 
 	EnemyManager::GetInstance()->Update();
+	if (!isBossSpawn_) {
+		EnemyManager::GetInstance()->SpawnUpdate();
+	}
 	player_->Update();
 
 
@@ -226,7 +250,7 @@ void GameScene::Draw() {
 	}
 
 	UpgradeManager::GetInstance()->Draw();
-
+	timerGauge_->Draw();
 	fade_->Draw();
 	pauseMenu_->Draw();
 	gameOverMenu_->Draw();
@@ -238,9 +262,9 @@ void GameScene::CheckAllCollisions() {
 
 void GameScene::AnimSkipUpdate() {
 
-	if (!fade_->isFinished()) {
-		return;
-	}
+	//if (!fade_->isFinished()) {
+	return;
+	//}
 
 	if (!useSkipStart_) {
 		if (InputManager::GetInstance()->IsGamePadConnect()) {

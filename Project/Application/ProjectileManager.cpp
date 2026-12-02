@@ -223,16 +223,19 @@ void (Bullet::* Bullet::pInitializeFunc[])() = {
 		&Bullet::PlayerInitialize,
 		&Bullet::NormalInitialize,
 		&Bullet::ExplodeInitialize,
+		&Bullet::LoopBossInitialize,
 };
 
 void (Bullet::* Bullet::pUpdateFunc[])() = {
 		&Bullet::NormalUpdate,
 		&Bullet::NormalUpdate,
 		&Bullet::ExplodeUpdate,
+		&Bullet::LoopBossUpdate,
 };
 
 void Bullet::Initialize(const Transform& transform, const Vector3& velocity, BulletType type, CollisionAttributeName colliderName, float damage, float damageCoolTime) {
 	colliderName;
+	//sourceTransform_ = &transform;
 	transform_.scale = transform.scale;
 	transform_.rotate = transform.rotate;
 	transform_.translate = transform.GetWorldPosition();
@@ -350,8 +353,6 @@ void Bullet::NormalUpdate() {
 		isActive_ = false;
 	}
 
-
-
 	if (lifeTimer_ >= lifeTimeMax_ - 1.0f) {
 		transform_.scale = Easing(currentSize_, {0.0f,0.0f,0.0f},lifeTimer_ - (lifeTimeMax_ - 1.0f),1.0f,EaseType::kEaseIn);
 	}
@@ -377,23 +378,25 @@ void Bullet::ExplodeInitialize(){
 	emitter_->SetParticle(ParticleManager::GetInstance()->GetParticles("cross"));
 	maxHP_ = 300.0f;
 	currentHP_ = maxHP_;
-	lifeTimeMax_ = 10.0f;
+	lifeTimeMax_ = 11.0f;
 	damageCoolTimeMax_ = 0.5f;
 	baseDamage_ = damage_;
+	startPos_ = transform_.translate;
+	targetPos_ = velocity_;
 	velocity_ = { 10.0f,0.0f,0.0f };
 }
 
 void Bullet::ExplodeUpdate(){
 	if (lifeTimer_ >= lifeTimeMax_) {
-		ProjectileManager::GetInstance()->CreateDiffusionBullet(
-			Transform::GetInitialValue(
-				{ 1.0f,1.0f,1.0f }, {0.0f,0.0f,0.0f},transform_.GetWorldPosition()
-			), velocity_, BulletType::kNormal, kCollisionEnemyAttack, 100.0f, 0.5f, Radian(11.25f), 32);
-
-		ProjectileManager::GetInstance()->CreateDiffusionBullet(
-			Transform::GetInitialValue(
-				{ 1.0f,1.0f,1.0f }, {0.0f,0.0f,0.0f},transform_.GetWorldPosition()
-			), velocity_ * 2.0f, BulletType::kNormal, kCollisionEnemyAttack, 100.0f, 0.5f, Radian(11.25f), 32);
+		//ProjectileManager::GetInstance()->CreateDiffusionBullet(
+		//	Transform::GetInitialValue(
+		//		{ 1.0f,1.0f,1.0f }, {0.0f,0.0f,0.0f},transform_.GetWorldPosition()
+		//	), velocity_, BulletType::kNormal, kCollisionEnemyAttack, 100.0f, 0.5f, Radian(11.25f), 32);
+		//
+		//ProjectileManager::GetInstance()->CreateDiffusionBullet(
+		//	Transform::GetInitialValue(
+		//		{ 1.0f,1.0f,1.0f }, {0.0f,0.0f,0.0f},transform_.GetWorldPosition()
+		//	), velocity_ * 2.0f, BulletType::kNormal, kCollisionEnemyAttack, 100.0f, 0.5f, Radian(11.25f), 32);
 
 		ProjectileManager::GetInstance()->CreateDiffusionBullet(
 			Transform::GetInitialValue(
@@ -401,9 +404,22 @@ void Bullet::ExplodeUpdate(){
 			), velocity_ * 3.0f, BulletType::kNormal, kCollisionEnemyAttack, 100.0f, 0.5f, Radian(11.25f), 32);
 		
 		isActive_ = false;
-	} else if(lifeTimer_ <= 0.5f){
+	} else if(lifeTimer_ <= 1.0f){
+		transform_.translate = Easing(startPos_,targetPos_,lifeTimer_,1.0f,EaseType::kEaseOut);
 		transform_.scale = Easing({ 0.0f,0.0f,0.0f }, {3.0f,3.0f,3.0f},lifeTimer_,0.5f,EaseType::kEaseOut);
 	}
+}
+
+void Bullet::LoopBossInitialize(){
+	transform_.Initialize();
+	rotateCenter_.Initialize();
+	rotateCenter_.SetParent(sourceTransform_);
+	transform_.SetParent(&rotateCenter_);
+}
+
+void Bullet::LoopBossUpdate(){
+	rotateCenter_.rotate.y;
+
 }
 
 void Bullet::BounsInitialize() {

@@ -65,12 +65,13 @@ void UpgradeManager::Initialize() {
 	CreateData(UpgradeName::kGrazeAbsorption, "かすり吸収\n一度きり！",
 		"かすり吸収", "かすりエリアに入った\n敵に対しても\nダメージを与える\n撃破した敵からは\n経験値とゴールド\nどちらも手に入る", GoldType::kXP, 1, 0.0f, 3, 0);
 
+	CreateData(UpgradeName::kGrazeHeal, "かすり\n回復",
+		"かすり回復", "弾にかするたびに\n少量HPを回復する", GoldType::kGold, 1, 0.0f, 1000, 0);
+
 	CreateData(UpgradeName::kPlayerGrazeArea, "かすり\nエリア\n上昇",
 		"かすりエリア上昇", "かすりエリアの範囲が\n上昇する", GoldType::kGold, 5, 20.0f, 100, 100);
 	CreateData(UpgradeName::kPlayerGrazeDamage, "かすり\nダメージ\n上昇",
 		"かすりダメージ上昇", "かすりエリアの\n弾に与えるダメージが\n上昇する", GoldType::kGold, 5, 50.0f, 100, 100);
-	CreateData(UpgradeName::kGrazeHeal, "かすり\n回復",
-		"かすり回復", "かすりエリアの弾に\nダメージを与えるたびに\n少量HPを回復する", GoldType::kGold, 5, 10.0f, 100, 100);
 	CreateData(UpgradeName::kEnemyBullets, "エネミー\n弾数上昇",
 		"エネミー弾数上昇", "敵の弾の\n一度に発射される数が\n上昇する", GoldType::kGold, { 1.0f,2.0f,3.0f,4.0f,6.0f }, { 100,100,100,100,100 });
 	CreateData(UpgradeName::kEnemyBulletSpeedDown, "エネミー\n弾速低下",

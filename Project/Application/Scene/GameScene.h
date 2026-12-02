@@ -55,6 +55,11 @@ private:
 
 	bool isBossDeath_;
 	bool isBGMStart_;
+
+	std::unique_ptr<HPGauge> timerGauge_;
+	float kUpgradeTimeMax = 180.0f;
+	float upgradeTimer_ = 0.0f;
+	bool isBossSpawn_ = false;
 private:
 	SoundData musPhase1_;
 	SoundData musPhase1Intro_;

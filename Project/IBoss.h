@@ -19,9 +19,18 @@ protected:
 	// 派生クラスが実装する：攻撃ごとの初期化と更新.
 	virtual void CallAttackInitialize(Attacks attack) = 0;
 	virtual void CallAttackUpdate(Attacks attack) = 0;
+
+	
+	void RandomAttackSelect(uint32_t useAttackMax);
+
+	bool WaitTimerFinish();
 protected:
 	Attacks currentAttack_ = Attacks::kAttack1; // 現在の攻撃.
 	std::optional<Attacks> attackRequest_ = std::nullopt; // 次の攻撃リクエスト.
+	std::optional<Attacks> preAttack_ = std::nullopt;
+
+	float waitTimer_;
+	float waitTimeMax_;
 
 	bool isPlayAttack_;
 

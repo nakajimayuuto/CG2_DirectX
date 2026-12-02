@@ -26,7 +26,11 @@ protected:
 	void DirectionFollow();
 
 	void TemplateInitialize();
+
+	bool GetIsBoss() { return isBoss_; };
 protected:
+	bool isBoss_;
+
 	float yBlank_;
 	float baseShotTimer_ = 0.0f;
 	float baseShotTimerMax_ = 1.0f;

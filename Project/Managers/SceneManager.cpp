@@ -35,7 +35,7 @@ void SceneManager::Initialize() {
 	//Debug::GetInstance()->LoadDebugSettings();
 	sceneName_ = SceneName::kGameScene;
 	//gGamePhase = GamePhase::kBossPhase2;
-	//DifficultyManager::GetInstance()->SetCurrentDifficulty(Difficulty::kDifficultyHard);
+	DifficultyManager::GetInstance()->SetCurrentDifficulty(Difficulty::kDifficultyNormal);
 	#endif // _DEBUG
 
 	CreateScene(sceneName_);
