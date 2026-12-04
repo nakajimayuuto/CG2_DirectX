@@ -239,6 +239,7 @@ void Bullet::Initialize(const Transform& transform, const Vector3& velocity, Bul
 	transform_.scale = transform.scale;
 	transform_.rotate = transform.rotate;
 	transform_.translate = transform.GetWorldPosition();
+	sourceTransform_ = transform.GetParent();
 	modelTransform_.Initialize();
 	modelTransform_.SetParent(&transform_);
 	velocity_ = velocity;
@@ -411,14 +412,45 @@ void Bullet::ExplodeUpdate(){
 }
 
 void Bullet::LoopBossInitialize(){
-	transform_.Initialize();
-	rotateCenter_.Initialize();
-	rotateCenter_.SetParent(sourceTransform_);
-	transform_.SetParent(&rotateCenter_);
+	//transform_.Initialize();
+	//rotateCenter_.Initialize();
+	//rotateCenter_.SetParent(sourceTransform_);
+	transform_.SetParent(sourceTransform_);
+	emitter_ = std::make_unique<Emitter>();
+	emitter_->Initialize(transform_, 1, 0.1f);
+	emitter_->SetParticle(ParticleManager::GetInstance()->GetParticles("cross"));
+	maxHP_ = 150.0f;
+	currentHP_ = maxHP_;
+	lifeTimeMax_ = 11.0f;
+	damageCoolTimeMax_ = 0.5f;
+	baseDamage_ = damage_;
+	startPos_ = transform_.translate;
+	targetPos_ = velocity_;
+	velocity_ = { 10.0f,0.0f,0.0f };
 }
 
 void Bullet::LoopBossUpdate(){
-	rotateCenter_.rotate.y;
+	if (lifeTimer_ >= lifeTimeMax_) {
+		//ProjectileManager::GetInstance()->CreateDiffusionBullet(
+		//	Transform::GetInitialValue(
+		//		{ 1.0f,1.0f,1.0f }, {0.0f,0.0f,0.0f},transform_.GetWorldPosition()
+		//	), velocity_, BulletType::kNormal, kCollisionEnemyAttack, 100.0f, 0.5f, Radian(11.25f), 32);
+		//
+		//ProjectileManager::GetInstance()->CreateDiffusionBullet(
+		//	Transform::GetInitialValue(
+		//		{ 1.0f,1.0f,1.0f }, {0.0f,0.0f,0.0f},transform_.GetWorldPosition()
+		//	), velocity_ * 2.0f, BulletType::kNormal, kCollisionEnemyAttack, 100.0f, 0.5f, Radian(11.25f), 32);
+
+		ProjectileManager::GetInstance()->CreateBullet(
+			Transform::GetInitialValue(
+				{ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, transform_.GetWorldPosition()),
+			Vector3(targetPos_ - startPos_).Normalize() * 3.0f, BulletType::kNormal, kCollisionEnemyAttack, 10.0f, 0.5f);
+
+		isActive_ = false;
+	} else if (lifeTimer_ <= 1.0f) {
+		transform_.translate = Easing(startPos_, targetPos_, lifeTimer_, 1.0f, EaseType::kEaseOut);
+		transform_.scale = Easing({ 0.0f,0.0f,0.0f }, { 3.0f,3.0f,3.0f }, lifeTimer_, 0.5f, EaseType::kEaseOut);
+	}
 
 }
 

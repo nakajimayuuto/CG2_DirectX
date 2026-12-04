@@ -24,5 +24,11 @@ private:
 	float bombRadian = Radian(15.0f);
 
 	Transform rotateTransform_;
+
+	static inline const float kRotateYAcceleration = Radian(15.0f);
+	static inline const float kRotateYMaxSpeed = Radian(180.0f);
+	float rotateYSpeed_ = 0.0f;
+
+	Transform rotateBulletTransform_;
 };
 

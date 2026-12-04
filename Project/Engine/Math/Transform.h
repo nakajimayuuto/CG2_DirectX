@@ -35,7 +35,7 @@ public:
 
 	void SetParent(const Transform* parent) { parent_ = parent; };
 
-	const Transform* GetParent() { return parent_; };
+	const Transform* GetParent()const { return parent_; };
 
 	void ClearParent() { parent_ = nullptr; };
 

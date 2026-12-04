@@ -50,7 +50,7 @@ private:
 	void SlowSpikeUpdate();
 
 private:
-	Transform* sourceTransform_;
+	const Transform* sourceTransform_;
 
 	Transform modelTransform_;
 	Model model_;
