@@ -107,11 +107,13 @@ void BossGrazer::RotateUpdate() {
 			rotateBulletTransform_.SetParent(&rotateTransform_);
 			ProjectileManager::GetInstance()->CreateDiffusionBullet(rotateBulletTransform_,{ 5.0f,0.0f,0.0f }, BulletType::kLoopBoss, kCollisionEnemyAttack, 10.0f, 0.5f,Radian(45.0f),8);
 			NextAttackPhase(1.0f);
+			beforePos_ = transform_.GetWorldPosition();
+			afterPos_ = transform_.GetWorldPosition() - direction_ * 2.0f;
 		}
 		break;
 	case 1:
+		transform_.translate = Easing(beforePos_,afterPos_,currentAttackTimer_,1.0f,EaseType::kEaseOut);
 		if (currentAttackTimer_ >= kMaxAttackTimer) {
-
 			NextAttackPhase(9.0f);
 		}
 		break;

@@ -79,6 +79,8 @@ void IEnemy::ApproachUpdate() {
 
 	velocity_ = direction_ * currentSpeed_;
 	transform_.translate += velocity_ * DeltaTime::GetInstance()->GetGameTime();
+
+	ClampFieldRange();
 }
 
 void IEnemy::StandByUpdate() {
@@ -100,6 +102,8 @@ void IEnemy::StandByUpdate() {
 		velocity_ = direction_ * currentSpeed_;
 		transform_.translate += velocity_ * DeltaTime::GetInstance()->GetGameTime();
 	}
+
+	ClampFieldRange();
 }
 
 void IEnemy::WithdrawalUpdate() {
@@ -113,6 +117,8 @@ void IEnemy::WithdrawalUpdate() {
 
 	velocity_ = direction_ * currentSpeed_;
 	transform_.translate += velocity_ * DeltaTime::GetInstance()->GetGameTime();
+
+	ClampFieldRange();
 
 }
 
@@ -181,4 +187,12 @@ void IEnemy::TemplateInitialize() {
 	damageCoolTimeMax_ = 0.5f;
 
 	isBoss_ = false;
+}
+
+void IEnemy::ClampFieldRange(){
+	const float halfX = (std::max)(fieldRange_.x * 0.5f - (colliderRadius_ * 0.5f), 0.0f);
+	const float halfZ = (std::max)(fieldRange_.y * 0.5f - (colliderRadius_ * 0.5f), 0.0f);
+
+	transform_.translate.x = std::clamp(transform_.translate.x, -halfX, halfX);
+	transform_.translate.z = std::clamp(transform_.translate.z, -halfZ, halfZ);
 }

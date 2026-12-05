@@ -69,6 +69,7 @@ void EnemyManager::SpawnEnemy(const Vector3 position, EnemyType type) {
 			enemy->SetTargetTransform(targetTransform_);
 		}
 		enemy->SetPosition(position);
+		enemy->SetFieldRange(fieldRange_);
 		break;
 	case EnemyType::kTutorialTarget:
 		enemy = std::make_unique<TutorialTargetEnemy>();
@@ -77,6 +78,7 @@ void EnemyManager::SpawnEnemy(const Vector3 position, EnemyType type) {
 			enemy->SetTargetTransform(targetTransform_);
 		}
 		enemy->SetPosition(position);
+		enemy->SetFieldRange(fieldRange_);
 		break;
 	case EnemyType::kTutorialGrazer:
 		enemy = std::make_unique<TutorialGrazeEnemy>();
@@ -85,6 +87,7 @@ void EnemyManager::SpawnEnemy(const Vector3 position, EnemyType type) {
 			enemy->SetTargetTransform(targetTransform_);
 		}
 		enemy->SetPosition(position);
+		enemy->SetFieldRange(fieldRange_);
 		break;
 	default:
 		enemy = std::make_unique<ShotEnemy>();
@@ -93,6 +96,7 @@ void EnemyManager::SpawnEnemy(const Vector3 position, EnemyType type) {
 			enemy->SetTargetTransform(targetTransform_);
 		}
 		enemy->SetPosition(position);
+		enemy->SetFieldRange(fieldRange_);
 		break;
 	}
 	enemies_.push_back(std::move(enemy));
@@ -108,6 +112,7 @@ void EnemyManager::SpawnBoss(const Vector3 position, BossType type) {
 			enemy->SetTargetTransform(targetTransform_);
 		}
 		enemy->SetPosition(position);
+		enemy->SetFieldRange(fieldRange_);
 		break;
 	default:
 		enemy = std::make_unique<ShotEnemy>();
@@ -116,6 +121,7 @@ void EnemyManager::SpawnBoss(const Vector3 position, BossType type) {
 			enemy->SetTargetTransform(targetTransform_);
 		}
 		enemy->SetPosition(position);
+		enemy->SetFieldRange(fieldRange_);
 		break;
 	}
 

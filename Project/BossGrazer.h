@@ -30,5 +30,8 @@ private:
 	float rotateYSpeed_ = 0.0f;
 
 	Transform rotateBulletTransform_;
+
+	Vector3 afterPos_;
+	Vector3 beforePos_;
 };
 

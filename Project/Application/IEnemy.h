@@ -12,6 +12,10 @@ public:
 
 	// HPに関係なく倒す(財貨は落とさない). チュートリアルなどで使う.
 	void Kill();
+
+	bool GetIsBoss() { return isBoss_; };
+
+	void SetFieldRange(const Vector2& fieldRange) { fieldRange_ = fieldRange; };
 protected:
 	void ApproachUpdate();
 
@@ -27,7 +31,7 @@ protected:
 
 	void TemplateInitialize();
 
-	bool GetIsBoss() { return isBoss_; };
+	void ClampFieldRange();
 protected:
 	bool isBoss_;
 
@@ -52,6 +56,8 @@ protected:
 	float lerpRotateY_;
 
 	Transform* targetTransform_;
+
+	Vector2 fieldRange_;
 private:
 	static inline const float kAccelerationFlame = 30.0f;
 	bool isStandBy_ = false;
