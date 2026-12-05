@@ -21,6 +21,7 @@ void BossGrazer::CallAttackUpdate(Attacks attack) {
 
 void BossGrazer::Initialize() {
 	TemplateBossInitialize();
+	waitTimeMax_ = 3.0f;
 }
 
 void BossGrazer::Update() {
@@ -95,7 +96,6 @@ void BossGrazer::RotateInitialize() {
 	rotateTransform_.Initialize();
 	rotateBulletTransform_ = transform_;
 	rotateBulletTransform_.SetParent(&rotateTransform_);
-	rotateTransform_;
 }
 
 void BossGrazer::RotateUpdate() {
@@ -103,6 +103,8 @@ void BossGrazer::RotateUpdate() {
 	switch (currentAttackPhase) {
 	case 0:
 		if (currentAttackTimer_ >= kMaxAttackTimer) {
+			rotateBulletTransform_ = transform_;
+			rotateBulletTransform_.SetParent(&rotateTransform_);
 			ProjectileManager::GetInstance()->CreateDiffusionBullet(rotateBulletTransform_,{ 5.0f,0.0f,0.0f }, BulletType::kLoopBoss, kCollisionEnemyAttack, 10.0f, 0.5f,Radian(45.0f),8);
 			NextAttackPhase(1.0f);
 		}
@@ -110,7 +112,7 @@ void BossGrazer::RotateUpdate() {
 	case 1:
 		if (currentAttackTimer_ >= kMaxAttackTimer) {
 
-			NextAttackPhase(10.0f);
+			NextAttackPhase(9.0f);
 		}
 		break;
 	case 2:
@@ -124,10 +126,22 @@ void BossGrazer::RotateUpdate() {
 
 		if (currentAttackTimer_ >= kMaxAttackTimer) {
 
-			NextAttackPhase(3.0f);
+			NextAttackPhase(1.0f);
 		}
 		break;
 	case 3:
+		if (rotateYSpeed_ <= 0.0f) {
+		} else {
+			rotateYSpeed_ -= kRotateYAcceleration;
+			rotateTransform_.rotate.y -= rotateYSpeed_ * DeltaTime::GetInstance()->GetGameTime();
+		}
+
+		if (currentAttackTimer_ >= kMaxAttackTimer) {
+
+			NextAttackPhase(3.0f);
+		}
+		break;
+	case 4:
 
 		if (currentAttackTimer_ >= kMaxAttackTimer) {
 			AttackFinished();

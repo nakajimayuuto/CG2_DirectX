@@ -68,6 +68,8 @@ public:
 
 	// 全ての敵を倒す(財貨は落とさない).
 	void KillAllEnemies();
+
+	void SetFieldRange(const Vector2& fieldRange) { fieldRange_ = fieldRange; };
 private:
 	static inline const float kEnemySpawnRadius = 15.0f;
 	float enemySpawnTimer_ = 0.0f;
@@ -77,4 +79,6 @@ private:
 	std::vector<std::unique_ptr<GoldEntity>> golds_;
 
 	Transform* targetTransform_;
+
+	Vector2 fieldRange_ = {100.0f,100.0f};
 };

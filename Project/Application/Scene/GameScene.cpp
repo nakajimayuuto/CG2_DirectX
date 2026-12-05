@@ -1,4 +1,5 @@
 #include "GameScene.h"
+#include <algorithm>
 #include "Satlib.h"
 #include "../ProjectileManager.h"
 #include "../UpgradeManager.h"
@@ -24,6 +25,10 @@ void GameScene::Initialize() {
 	player_ = std::make_unique<Player>();
 	player_->Initialize();
 	player_->SetStartPosition({ 0.0f,1.0f,10.0f });
+
+	// 移動できる範囲を決めて、カメラにも範囲外を映さないように渡す.
+	// (Player::Initialize で GameCamera のターゲットが設定された後に呼ぶ)
+	CalculateFieldRange();
 	//player_->SetInspectorName("Player");
 	//if (gGamePhase == GamePhase::kGameStartAnim || gGamePhase == GamePhase::kBossPhase1) {
 	//	SoundManager::GetInstance()->SoundPlay("mus_phase1_intro", 1.0f, 0.25f, kBGM, false, "mus_phase1_intro");
@@ -75,6 +80,7 @@ void GameScene::Initialize() {
 	UpgradeManager::GetInstance()->DataClear();
 	EnemyManager::GetInstance()->Initialize();
 	EnemyManager::GetInstance()->SetTargetTransform(player_->GetTransform());
+	EnemyManager::GetInstance()->SetFieldRange(fieldRange_);
 
 	upgradeTimer_ = kUpgradeTimeMax;
 	isBossSpawn_ = false;
@@ -198,7 +204,7 @@ void GameScene::Update() {
 		EnemyManager::GetInstance()->SpawnUpdate();
 	}
 	player_->Update();
-
+	ClampPlayerInField();
 
 	ProjectileManager::GetInstance()->Update();
 
@@ -211,6 +217,17 @@ void GameScene::Update() {
 	AnimSkipUpdate();
 	fade_->Update();
 	TutorialUpdate();
+
+	if (player_->GetIsDeath()) {
+		if ((!gameOverMenu_->GetIsActive())) {
+			gameOverMenu_->ShowMenu();
+
+			//SoundManager::GetInstance()->SoundPause("mus_phase1_intro");
+			//SoundManager::GetInstance()->SoundPause("mus_phase1");
+			//SoundManager::GetInstance()->SoundPause("mus_phase2_intro");
+			//SoundManager::GetInstance()->SoundPause("mus_phase2");
+		}
+	}
 
 	Camera::GetInstance()->Update();
 	CheckAllCollisions();
@@ -235,6 +252,8 @@ void GameScene::Draw() {
 	ParticleManager::GetInstance()->Draw();
 
 	EnemyManager::GetInstance()->Draw();
+
+	DrawFieldRangeDebug();
 	//renderer->DrawSprite(Transform::GetInitialValue({ 1.0f,1.0f ,1.0f }, { 0.0f,0.0f,0.0f }, { 500.0f,200.0f,0.0f }), "play_guid", { 1.0f,1.0f,1.0f,1.0f });
 
 
@@ -286,6 +305,72 @@ void GameScene::AnimSkipUpdate() {
 }
 
 void GameScene::AnimSkipFadeUpdate() {
+}
+
+/*=============================================================
+移動できる範囲.
+=============================================================*/
+void GameScene::CalculateFieldRange() {
+	GameCamera* gameCamera = GameCamera::GetInstance();
+
+	// 追従カメラに映る地面の範囲(横幅・奥行き)の2倍を移動できる範囲にする.
+	const Vector2 cameraRange = gameCamera->CalculateViewRange(kFieldGroundY);
+	fieldRange_ = { cameraRange.x * kFieldRangeRate,cameraRange.y * kFieldRangeRate };
+
+	// カメラが範囲の外を映さないようにする.
+	gameCamera->SetFieldRange(fieldRange_, kFieldGroundY);
+	gameCamera->Update();
+}
+
+void GameScene::ClampPlayerInField() {
+	Vector3& position = player_->GetTransform()->translate;
+
+	const float halfX = (std::max)(fieldRange_.x * 0.5f - kFieldPlayerMargin, 0.0f);
+	const float halfZ = (std::max)(fieldRange_.y * 0.5f - kFieldPlayerMargin, 0.0f);
+
+	position.x = std::clamp(position.x, -halfX, halfX);
+	position.z = std::clamp(position.z, -halfZ, halfZ);
+}
+
+void GameScene::DrawFieldRangeDebug() {
+#ifdef _DEBUG
+	Renderer* renderer = Renderer::GetInstance();
+
+	// 地面に埋もれないように少し浮かせる.
+	const float lineY = kFieldGroundY + 0.05f;
+	const float halfX = fieldRange_.x * 0.5f;
+	const float halfZ = fieldRange_.y * 0.5f;
+
+	// 移動できる範囲(赤).
+	const Vector4 fieldColor = { 1.0f,0.2f,0.2f,1.0f };
+	const Vector3 leftFar = { -halfX,lineY,halfZ };
+	const Vector3 rightFar = { halfX,lineY,halfZ };
+	const Vector3 rightNear = { halfX,lineY,-halfZ };
+	const Vector3 leftNear = { -halfX,lineY,-halfZ };
+	renderer->DrawLine(leftFar, rightFar, fieldColor);
+	renderer->DrawLine(rightFar, rightNear, fieldColor);
+	renderer->DrawLine(rightNear, leftNear, fieldColor);
+	renderer->DrawLine(leftNear, leftFar, fieldColor);
+
+	// 中心の十字(範囲の中心がわかるように).
+	renderer->DrawLine({ -halfX,lineY,0.0f }, { halfX,lineY,0.0f }, { 1.0f,0.2f,0.2f,0.4f });
+	renderer->DrawLine({ 0.0f,lineY,-halfZ }, { 0.0f,lineY,halfZ }, { 1.0f,0.2f,0.2f,0.4f });
+
+	// 今のカメラに映っている範囲(黄. 台形). 下端(手前)の左右と上下の端が赤い枠からはみ出さなければOK.
+	// (上端(奥)の左右は赤い枠の外に出てもよい)
+	GameCamera* gameCamera = GameCamera::GetInstance();
+	const GameCamera::GroundViewArea viewArea = gameCamera->CalculateGroundViewArea(gameCamera->GetTransform().translate, kFieldGroundY);
+	const Vector4 viewColor = { 1.0f,1.0f,0.2f,1.0f };
+	const float viewY = lineY + 0.01f;
+	const Vector3 viewFarLeft = { viewArea.farMinX,viewY,viewArea.maxZ };
+	const Vector3 viewFarRight = { viewArea.farMaxX,viewY,viewArea.maxZ };
+	const Vector3 viewNearRight = { viewArea.nearMaxX,viewY,viewArea.minZ };
+	const Vector3 viewNearLeft = { viewArea.nearMinX,viewY,viewArea.minZ };
+	renderer->DrawLine(viewFarLeft, viewFarRight, viewColor);
+	renderer->DrawLine(viewFarRight, viewNearRight, viewColor);
+	renderer->DrawLine(viewNearRight, viewNearLeft, viewColor);
+	renderer->DrawLine(viewNearLeft, viewFarLeft, viewColor);
+#endif // _DEBUG
 }
 
 void GameScene::TutorialInitialize() {

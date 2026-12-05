@@ -61,7 +61,7 @@ void EnemyManager::Draw() {
 
 void EnemyManager::SpawnEnemy(const Vector3 position, EnemyType type) {
 	std::unique_ptr<IEnemy> enemy;
-	switch (type){
+	switch (type) {
 	case EnemyType::kShotEnemy:
 		enemy = std::make_unique<ShotEnemy>();
 		enemy->Initialize();
@@ -140,10 +140,22 @@ void EnemyManager::SpawnUpdate() {
 		enemySpawnTimer_ -= baseEnemySpawnTimeMax_;
 		float randomDir;
 		Vector3 spawnDir;
-		for (uint32_t i = 0; i < baseEnemySpawnAmount_;i++) {
-			randomDir = Radian(Random::GetInstance()->RandomFloat(0.0f, 359.0f));
-			spawnDir = { RadianToVector(randomDir).x,0.0f,RadianToVector(randomDir).y };
-			SpawnEnemy(targetTransform_->GetWorldPosition() + spawnDir.Normalize() * kEnemySpawnRadius,EnemyType::kShotEnemy);
+		Vector3 newPos;
+		for (uint32_t i = 0; i < baseEnemySpawnAmount_; i++) {
+			while (true) {
+				randomDir = Radian(Random::GetInstance()->RandomFloat(0.0f, 359.0f));
+				spawnDir = { RadianToVector(randomDir).x,0.0f,RadianToVector(randomDir).y };
+				newPos = targetTransform_->GetWorldPosition() + spawnDir.Normalize() * kEnemySpawnRadius;
+				if (
+					(newPos.x > fieldRange_.x * -0.5f) &&
+					(newPos.z > fieldRange_.y * -0.5f) &&
+					(newPos.x < fieldRange_.x * 0.5f) &&
+					(newPos.z < fieldRange_.y * 0.5f)
+					) {
+					SpawnEnemy(newPos, EnemyType::kShotEnemy);
+					break;
+				}
+			}
 		}
 	}
 }

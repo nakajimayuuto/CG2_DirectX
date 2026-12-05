@@ -24,6 +24,42 @@ public:
 	void SetTargetIsAutoHalAttack(bool isAutoHalAttack) { isAutoHalAttack_ = isAutoHalAttack; };
 
 	void Reset();
+
+	/// <summary>
+	/// 地面(y = groundY)の上でカメラに映る範囲(ワールド座標). 見下ろしなので台形になる.
+	/// near = 画面下端(手前), far = 画面上端(奥).
+	/// </summary>
+	struct GroundViewArea {
+		float nearMinX;
+		float nearMaxX;
+		float farMinX;
+		float farMaxX;
+		float minZ;
+		float maxZ;
+	};
+
+	/// <summary>
+	/// 今の向き・画角で、カメラ位置 cameraPosition から地面(y = groundY)を見た時に映る範囲を求める.
+	/// 画面の四隅から地面への視線の交点を返す.
+	/// </summary>
+	GroundViewArea CalculateGroundViewArea(const Vector3& cameraPosition, float groundY) const;
+
+	/// <summary>
+	/// ターゲットを追従している時のカメラに映る範囲の大きさ.
+	/// x = 画面下端(手前)の横幅, y = 奥行き.
+	/// </summary>
+	Vector2 CalculateViewRange(float groundY) const;
+
+	/// <summary>
+	/// カメラが映してよいフィールドの範囲(原点中心. x = 横幅, y = 奥行き)を設定する.
+	/// 設定するとカメラは 左右は画面下端の幅, 前後は画面の上端・下端 がこの範囲から出ないように止まる.
+	/// (画面上部の左右はフィールドの外が映ってもよい)
+	/// </summary>
+	void SetFieldRange(const Vector2& fieldRange, float groundY) { fieldRange_ = fieldRange; fieldGroundY_ = groundY; useFieldClamp_ = true; };
+
+	void ClearFieldRange() { useFieldClamp_ = false; };
+private:
+	void FieldRangeClamp();
 private:
 	void FollowedUpdate();
 
@@ -88,4 +124,11 @@ private:
 
 	Vector3 interTarget_ = {};
 	Vector3 interOffsetTarget_ = {};
+
+	// フィールドの範囲でカメラを止めるか.
+	bool useFieldClamp_ = false;
+	// フィールドの範囲(原点中心. x = 横幅, y = 奥行き).
+	Vector2 fieldRange_ = {};
+	// フィールドの地面の高さ.
+	float fieldGroundY_ = 0.0f;
 };
