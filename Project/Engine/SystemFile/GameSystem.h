@@ -296,7 +296,8 @@ private:
 
 
 	// RenderTextureのクリアカラー(最適化クリア値と一致させる).
-	static inline const float kRenderTextureClearColor_[4] = { 0.0f,0.0f,0.0f,1.0f };
+	// ゲーム全体の背景色(青みがかった黒).
+	static inline const float kRenderTextureClearColor_[4] = { 0.01f,0.02f,0.06f,1.0f };
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsPipelineStateDesc{};
 	//Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature = nullptr;

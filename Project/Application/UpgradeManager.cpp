@@ -16,12 +16,13 @@ namespace {
 		}
 	}
 
-	// 小数点以下が0なら整数で表示する.
-	std::string FormatPercent(float percent) {
-		if (percent == static_cast<float>(static_cast<int>(percent))) {
-			return std::format("{}%", static_cast<int>(percent));
+	// 強化幅を「符号 + 数値 + 後ろにつける言葉」で表示する(小数点以下が0なら整数で表示する).
+	std::string FormatValue(float value, const std::string& suffix) {
+		const std::string sign = (value >= 0.0f) ? "+" : "";
+		if (value == static_cast<float>(static_cast<int>(value))) {
+			return sign + std::format("{}", static_cast<int>(value)) + suffix;
 		}
-		return std::format("{:.1f}%", percent);
+		return sign + std::format("{:.1f}", value) + suffix;
 	}
 }
 
@@ -85,6 +86,11 @@ void UpgradeManager::Initialize() {
 	CreateData(UpgradeName::kEnemyLevelUp, "エネミー\n最大HP上昇",
 		"エネミー最大HP上昇", "敵の最大HPが\n上昇する代わりに\n貰えるゴールドも増える", GoldType::kGold,5,20.0f,100,100);
 
+	// 強化幅を%ではなく「数値 + 言葉」で表示する項目.
+	SetValueSuffix(UpgradeName::kPlayerBullets, "発");
+	SetValueSuffix(UpgradeName::kEnemyBullets, "発");
+	SetValueSuffix(UpgradeName::kEnemyRadian, "度");
+
 
 
 
@@ -114,6 +120,8 @@ void UpgradeManager::DataClear() {
 	cursorColumn_ = 0;
 	ClampCursor();
 	isActive_ = false;
+	uiState_ = UIState::kClosed;
+	uiEaseTimer_ = 0.0f;
 	isWaitDecideRelease_ = false;
 }
 
@@ -145,8 +153,14 @@ void UpgradeManager::CreateData(UpgradeName upgrade, const std::string& name, co
 	data.percents.push_back(0.0f); // レベル0.
 	data.percents.insert(data.percents.end(), percents.begin(), percents.begin() + data.maxLevel);
 	data.costs.assign(costs.begin(), costs.begin() + data.maxLevel);
+	data.valueSuffix = "%";
 
 	data.isCreated = true;
+}
+
+void UpgradeManager::SetValueSuffix(UpgradeName upgrade, const std::string& suffix) {
+	assert(upgrade != UpgradeName::kCount);
+	datas_[Index(upgrade)].valueSuffix = suffix;
 }
 
 /*=============================================================
@@ -192,19 +206,57 @@ bool UpgradeManager::LevelUp(UpgradeName upgrade) {
 選択画面.
 =============================================================*/
 void UpgradeManager::ChangeUIActive() {
-	isActive_ = !isActive_;
-	if (!isActive_) {
-		DeltaTime::GetInstance()->SetGameTimeSpeed(currentGameTimeSpeed_);
+	switch (uiState_) {
+	case UIState::kClosed:
+		// 開く : ゲームの時間を止めて、下から出てくるEasingを始める.
+		isActive_ = true;
+		uiState_ = UIState::kOpening;
+		uiEaseTimer_ = 0.0f;
+		currentGameTimeSpeed_ = DeltaTime::GetInstance()->GetGameTimeSpeed();
+		DeltaTime::GetInstance()->SetGameTimeSpeed(0.0f);
+
+		// 項目は選び直さない。カーソル位置も前回のまま(項目が無い位置なら直す).
+		ClampCursor();
+
+		// 開いたフレームの入力(Space / A)で購入してしまわないように、離されるまで決定を無効にする.
+		isWaitDecideRelease_ = true;
+		break;
+	case UIState::kOpen:
+		// 閉じる : 下へ戻っていくEasingを始める(終わるまでゲームの時間は止めたまま).
+		uiState_ = UIState::kClosing;
+		uiEaseTimer_ = 0.0f;
+		break;
+	default:
+		// Easing中は切り替えない.
+		break;
+	}
+}
+
+void UpgradeManager::CloseImmediately() {
+	if (uiState_ == UIState::kClosed) {
 		return;
 	}
-	currentGameTimeSpeed_ = DeltaTime::GetInstance()->GetGameTimeSpeed();
-	DeltaTime::GetInstance()->SetGameTimeSpeed(0.0f);
+	FinishClose();
+}
 
-	// 項目は選び直さない。カーソル位置も前回のまま(項目が無い位置なら直す).
-	ClampCursor();
+void UpgradeManager::FinishClose() {
+	isActive_ = false;
+	uiState_ = UIState::kClosed;
+	uiEaseTimer_ = 0.0f;
+	DeltaTime::GetInstance()->SetGameTimeSpeed(currentGameTimeSpeed_);
+}
 
-	// 開いたフレームの入力(Space / A)で購入してしまわないように、離されるまで決定を無効にする.
-	isWaitDecideRelease_ = true;
+float UpgradeManager::GetUIOffsetY() const {
+	switch (uiState_) {
+	case UIState::kOpening:
+		return Easing(kUIHiddenOffsetY, 0.0f, uiEaseTimer_, kUIOpenTime, EaseType::kEaseOut);
+	case UIState::kClosing:
+		return Easing(0.0f, kUIHiddenOffsetY, uiEaseTimer_, kUICloseTime, EaseType::kEaseIn);
+	case UIState::kOpen:
+		return 0.0f;
+	default:
+		return kUIHiddenOffsetY;
+	}
 }
 
 void UpgradeManager::RollChoices() {
@@ -334,15 +386,33 @@ void UpgradeManager::Update() {
 	if (!isActive_) {
 		return;
 	}
-	// Esc / B : 閉じる.
-	if (TriggerCancel()) {
-		ChangeUIActive();
-		return;
-	}
 
 	// 開いた時から押されっぱなしの決定ボタンが離されるまで待つ.
 	if (isWaitDecideRelease_ && !PressDecide()) {
 		isWaitDecideRelease_ = false;
+	}
+
+	// 開く/閉じるEasing中は選択できない(ゲームの時間は止まっているので実時間で進める).
+	if (uiState_ == UIState::kOpening) {
+		uiEaseTimer_ += DeltaTime::GetInstance()->GetDeltaTime();
+		if (uiEaseTimer_ >= kUIOpenTime) {
+			uiEaseTimer_ = 0.0f;
+			uiState_ = UIState::kOpen;
+		}
+		return;
+	}
+	if (uiState_ == UIState::kClosing) {
+		uiEaseTimer_ += DeltaTime::GetInstance()->GetDeltaTime();
+		if (uiEaseTimer_ >= kUICloseTime) {
+			FinishClose();
+		}
+		return;
+	}
+
+	// Esc / B : 閉じる.
+	if (TriggerCancel()) {
+		ChangeUIActive();
+		return;
 	}
 
 	// 左右 : 同じ段の中で移動(端で止まる).
@@ -391,7 +461,9 @@ void UpgradeManager::Draw() {
 	const float gridWidth = (cellSize_.x + cellSpace_) * static_cast<float>(kColumnNum_) - cellSpace_;
 	const float gridHeight = (cellSize_.y + cellSpace_) * static_cast<float>(kRowNum_) - cellSpace_;
 	const float totalWidth = gridWidth + descriptionSpace_ + descriptionWidth_;
-	const Vector2 gridPosition = { uiCenter_.x - totalWidth * 0.5f, uiCenter_.y - gridHeight * 0.5f };
+	// 開く/閉じる時は UI 全体を下にずらす(下から出てくる / 下へ戻っていく).
+	const float offsetY = GetUIOffsetY();
+	const Vector2 gridPosition = { uiCenter_.x - totalWidth * 0.5f, uiCenter_.y - gridHeight * 0.5f + offsetY };
 
 	/*=============================================================
 	強化項目(上の段 : 財貨A、下の段 : 財貨B).
@@ -411,7 +483,10 @@ void UpgradeManager::Draw() {
 				gridPosition.y + (cellSize_.y + cellSpace_) * static_cast<float>(row) };
 
 			const int cost = GetCost(upgrade);
-			std::string text = GetName(upgrade) + "\n\n" + (cost < 0 ? std::string("MAX") : std::to_string(cost) + (GetData(upgrade).type == GoldType::kGold ? std::string(" G") : std::string(" LVP")));
+			const UpgradeData& data = GetData(upgrade);
+			// 次のレベル(最大レベルならMAX).
+			const std::string nextLevel = (data.level < data.maxLevel) ? std::format("次のLv {}", data.level + 1) : std::string("Lv MAX");
+			std::string text = GetName(upgrade) + "\n\n" + nextLevel + "\n" + (cost < 0 ? std::string("MAX") : std::to_string(cost) + (data.type == GoldType::kGold ? std::string(" G") : std::string(" LVP")));
 
 			const Vector4& textColor = (upgrade == selected) ? selectColor_ : normalColor_;
 			dialog->DrawDialogBox(position, cellSize_, text, kYBlank, textColor, backgroundColor_);
@@ -421,28 +496,50 @@ void UpgradeManager::Draw() {
 	/*=============================================================
 	説明(選択中の項目).
 	=============================================================*/
-	dialog->SetTextAlign(TextAlign::kLeft);
-	dialog->SetTextPadding({ 16.0f,16.0f });
+	const Vector2 descriptionPosition = { gridPosition.x + gridWidth + descriptionSpace_, gridPosition.y };
+	const Vector2 descriptionSize = { descriptionWidth_, gridHeight };
+	const Vector2 padding = { 16.0f,16.0f };
 
-	Vector2 descriptionPosition = { gridPosition.x + gridWidth + descriptionSpace_, gridPosition.y };
-	Vector2 descriptionSize = { descriptionWidth_, gridHeight };
+	// 枠(背景のみ). 文字は段落ごとに大きさを変えるので FontManager で直接描画する.
+	dialog->DrawDialogBox(descriptionPosition, descriptionSize, backgroundColor_);
 
-	std::string description;
+	FontManager* font = FontManager::GetInstance();
+	const std::string fontName = "main";
+	Vector2 textPosition = { descriptionPosition.x + padding.x, descriptionPosition.y + padding.y };
+	auto drawParagraph = [&](const std::string& text, float size, float yBlank, const Vector4& color) {
+		font->DrawString(fontName, text, textPosition, size, yBlank, color);
+		textPosition.y += font->MeasureText(fontName, text, size, yBlank).y + descriptionLineSpace_;
+	};
+
 	if (selected != UpgradeName::kCount) {
 		const UpgradeData& data = GetData(selected);
-		description += data.descriptionName + "\n";
-		description += std::format("Lv {} / {}\n", data.level, data.maxLevel);
-		if (data.level < data.maxLevel) {
-			description += "効果 +" + FormatPercent(GetPercent(selected)) + " -> +" + FormatPercent(data.percents[data.level + 1]) + "\n";
-			description += std::format("必要 {} {}\n", GetGoldName(data.type), GetCost(selected));
-		} else {
-			description += "効果 +" + FormatPercent(GetPercent(selected)) + " (MAX)\n";
-		}
-		description += data.description + "\n";
-	}
-	description += std::format("所持 {} {}\n     {} {}",
-		GetGoldName(GoldType::kGold), GetGold(GoldType::kGold),
-		GetGoldName(GoldType::kXP), GetGold(GoldType::kXP));
 
-	dialog->DrawDialogBox(descriptionPosition, descriptionSize, description, kYBlank, normalColor_, backgroundColor_);
+		// 名前・レベル・効果・必要財貨.
+		std::string header = data.descriptionName + "\n";
+		header += std::format("Lv {} / {}\n", data.level, data.maxLevel);
+		if (data.level < data.maxLevel) {
+			header += "効果 " + FormatValue(GetPercent(selected), data.valueSuffix) + " -> " + FormatValue(data.percents[data.level + 1], data.valueSuffix) + "\n";
+			header += std::format("必要 {} {}", GetGoldName(data.type), GetCost(selected));
+		} else {
+			header += "効果 " + FormatValue(GetPercent(selected), data.valueSuffix) + " (MAX)";
+		}
+		drawParagraph(header, fontSize_, kYBlank, normalColor_);
+
+		// 効果の説明文(少し小さく).
+		drawParagraph(data.description, descriptionFontSize_, descriptionYBlank_, normalColor_);
+	}
+
+	// 所持している財貨.
+	drawParagraph(std::format("所持 {} {}\n     {} {}",
+		GetGoldName(GoldType::kGold), GetGold(GoldType::kGold),
+		GetGoldName(GoldType::kXP), GetGold(GoldType::kXP)), fontSize_, kYBlank, normalColor_);
+
+	// ショップの操作説明(説明の欄の一番下).
+	const bool isPad = InputManager::GetInstance()->IsGamePadConnect();
+	const std::string shopGuide = isPad ?
+		std::string("選択 : 十字キー / Lスティック\n購入 : A    閉じる : B") :
+		std::string("選択 : WASD / 矢印キー\n購入 : Space    閉じる : Esc");
+	font->DrawString(fontName, shopGuide,
+		{ descriptionPosition.x + padding.x, descriptionPosition.y + descriptionSize.y - padding.y },
+		shopGuideFontSize_, 6.0f, { 1.0f,1.0f,0.6f,1.0f }, TextAlign::kLeft, TextVerticalAlign::kBottom);
 }

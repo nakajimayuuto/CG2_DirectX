@@ -67,6 +67,8 @@ public:
 		int maxLevel = 0;              // 最大レベル.
 		std::vector<float> percents;   // レベルごとの数値の%(要素数 = maxLevel + 1、[0]はレベル0).
 		std::vector<int> costs;        // レベルごとの強化に必要な財貨(要素数 = maxLevel、[n]はレベルn→n+1).
+		// 強化幅を表示する時に数値の後ろにつける言葉(既定は"%"。例 : "発", "度", "秒").
+		std::string valueSuffix = "%";
 		bool isCreated = false;
 	};
 
@@ -82,8 +84,11 @@ public:
 	// 選択画面の描画(isActive_がtrueの時だけ).
 	void Draw();
 
-	// 選択画面の表示/非表示を切り替える.
+	// 選択画面を開く/閉じる(どちらも下からのEasing付き. Easing中はゲームの時間が止まり、選択はできない).
 	void ChangeUIActive();
+	// Easingせずにすぐ閉じる(ボス撃破演出の開始時など).
+	void CloseImmediately();
+	// 選択画面が出ているか(開く/閉じるEasingの途中も含む).
 	bool GetIsActive() const { return isActive_; };
 
 	/// <summary>
@@ -107,6 +112,13 @@ public:
 	/// <param name="costs">レベル0→1,1→2...に必要な財貨。percentsと同じ要素数</param>
 	void CreateData(UpgradeName upgrade, const std::string& name, const std::string& descriptionName, const std::string& description, GoldType type,
 		const std::vector<float>& percents, const std::vector<int>& costs);
+
+	/// <summary>
+	/// 強化幅の表示を「数値 + 後ろにつける言葉」にする(CreateDataの後で呼ぶ).
+	/// 既定は"%"表示. 例 : SetValueSuffix(UpgradeName::kEnemyBullets, "発") → "+2発".
+	/// 空文字にすると数値だけを表示する.
+	/// </summary>
+	void SetValueSuffix(UpgradeName upgrade, const std::string& suffix);
 
 	/*=============================================================
 	取得.
@@ -185,17 +197,39 @@ private:
 	// 開いた時に決定ボタンが押されていたら、離されるまで決定を受け付けない.
 	bool isWaitDecideRelease_ = false;
 
+	// 選択画面の状態(開く/閉じる時は下からEasingする).
+	enum class UIState {
+		kClosed,  // 閉じている.
+		kOpening, // 下から出てくる途中(選択できない).
+		kOpen,    // 選択できる.
+		kClosing, // 下へ戻っていく途中(選択できない).
+	};
+	UIState uiState_ = UIState::kClosed;
+	float uiEaseTimer_ = 0.0f;
+	static inline const float kUIOpenTime = 0.4f;
+	static inline const float kUICloseTime = 0.3f;
+	// 画面の下の外(UI全体をこれだけ下にずらした所から出てくる).
+	static inline const float kUIHiddenOffsetY = 760.0f;
+	// 今のEasingでのUI全体の下へのずれ.
+	float GetUIOffsetY() const;
+	// 閉じ終わった時の処理(ゲームの時間を戻す).
+	void FinishClose();
+
 	std::mt19937 randomEngine_{ std::random_device{}() };
 
 	/*=============================================================
 	レイアウト(UI座標 : 画面の中心が(0,0)、右が+X、下が+Y、px).
 	=============================================================*/
 	Vector2 uiCenter_ = { 0.0f,0.0f };           // UI全体(項目 + 説明)の中心.
-	Vector2 cellSize_ = { 220.0f,300.0f };       // 項目1つの大きさ.
+	Vector2 cellSize_ = { 220.0f,330.0f };       // 項目1つの大きさ(次のLvの行を入れるため少し高め).
 	float cellSpace_ = 20.0f;                    // 項目同士の間隔.
 	float descriptionSpace_ = 30.0f;             // 項目と説明の間隔.
 	float descriptionWidth_ = 450.0f;            // 説明の幅.
 	float fontSize_ = 36.0f;
+	float descriptionFontSize_ = 28.0f;          // 効果の説明文だけ少し小さくする.
+	float descriptionYBlank_ = 8.0f;             // 効果の説明文の行間.
+	float shopGuideFontSize_ = 22.0f;            // ショップの操作説明.
+	float descriptionLineSpace_ = 12.0f;         // 説明の欄の中の段落の間隔.
 
 	Vector4 selectColor_ = { 1.0f,1.0f,0.0f,1.0f }; // 選択中の文字の色(黄).
 	Vector4 normalColor_ = { 1.0f,1.0f,1.0f,1.0f }; // それ以外の文字の色(白).

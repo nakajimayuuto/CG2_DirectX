@@ -7,6 +7,7 @@
 #include <cassert>
 #include <cctype>
 #include <cstdlib>
+#include <cmath>
 
 #include "../externals/nlohmann/json.hpp"
 #include "../Engine/Renderer/Renderer.h"
@@ -263,6 +264,18 @@ bool FontManager::LoadGenerated(FontData& font) {
 描画.
 =============================================================*/
 void FontManager::DrawString(const std::string& fontName, const std::string& text, const Vector2& position, float fontSize,float yBlank, const Vector4& color, TextAlign align, TextVerticalAlign verticalAlign) {
+	DrawStringInternal(fontName, text, position, fontSize, yBlank, color, align, verticalAlign, nullptr);
+}
+
+void FontManager::DrawStringWithOutline(const std::string& fontName, const std::string& text, const Vector2& position, float fontSize, float yBlank, const TextOutline& outline, const Vector4& color, TextAlign align, TextVerticalAlign verticalAlign) {
+	DrawStringInternal(fontName, text, position, fontSize, yBlank, color, align, verticalAlign, &outline);
+}
+
+void FontManager::DrawStringWithOutline(const std::string& fontName, const std::wstring& text, const Vector2& position, float fontSize, float yBlank, const TextOutline& outline, const Vector4& color, TextAlign align, TextVerticalAlign verticalAlign) {
+	DrawStringInternal(fontName, Convert::ConvertString(text), position, fontSize, yBlank, color, align, verticalAlign, &outline);
+}
+
+void FontManager::DrawStringInternal(const std::string& fontName, const std::string& text, const Vector2& position, float fontSize, float yBlank, const Vector4& color, TextAlign align, TextVerticalAlign verticalAlign, const TextOutline* outline) {
 	auto it = fonts_.find(fontName);
 	assert(it != fonts_.end() && "FontManager : 登録されていないフォントです");
 	if (it == fonts_.end()) {
@@ -314,6 +327,15 @@ void FontManager::DrawString(const std::string& fontName, const std::string& tex
 	float penX = lineStartX(0);
 	float baselineY = topY + font.ascent * scale;
 
+	// まず各文字の配置(中心座標・大きさ)を求める.
+	struct GlyphQuad {
+		Vector2 center;
+		Vector2 size;
+		const FontGlyph* glyph;
+	};
+	std::vector<GlyphQuad> quads;
+	quads.reserve(codePoints.size());
+
 	for (size_t i = 0; i < codePoints.size(); i++) {
 		char32_t c = codePoints[i];
 
@@ -340,15 +362,38 @@ void FontManager::DrawString(const std::string& fontName, const std::string& tex
 			float top = baselineY + glyph.offset.y * scale;
 
 			// スプライトは中心が原点なので中心座標に変換する.
-			Transform transform = Transform::GetInitialValue(
-				{ 1.0f,1.0f,1.0f },
-				{ 0.0f,0.0f,0.0f },
-				{ left + size.x * 0.5f, top + size.y * 0.5f, 0.0f });
-
-			Renderer::GetInstance()->DrawSpriteRect(transform, size, font.textureInfo, color, glyph.uvLeftTop, glyph.uvRightBottom);
+			quads.push_back({ { left + size.x * 0.5f, top + size.y * 0.5f }, size, &glyph });
 		}
 
 		penX += glyph.advance * scale;
+	}
+
+	auto drawQuad = [&](const GlyphQuad& quad, const Vector2& offset, const Vector4& drawColor) {
+		Transform transform = Transform::GetInitialValue(
+			{ 1.0f,1.0f,1.0f },
+			{ 0.0f,0.0f,0.0f },
+			{ quad.center.x + offset.x, quad.center.y + offset.y, 0.0f });
+		Renderer::GetInstance()->DrawSpriteRect(transform, quad.size, font.textureInfo, drawColor, quad.glyph->uvLeftTop, quad.glyph->uvRightBottom);
+	};
+
+	// 枠線 : 全文字分を先に描く(後から描く本体が隣の文字の枠線に隠れないように).
+	if (outline && outline->thickness > 0.0f) {
+		// 細い枠線は8方向、太い枠線は角が欠けないよう16方向にずらして描く.
+		const int directionCount = (outline->thickness <= 2.0f) ? 8 : 16;
+		constexpr float kPi = 3.14159265358979f;
+
+		for (const GlyphQuad& quad : quads) {
+			for (int d = 0; d < directionCount; d++) {
+				float angle = 2.0f * kPi * static_cast<float>(d) / static_cast<float>(directionCount);
+				Vector2 offset = { std::cos(angle) * outline->thickness, std::sin(angle) * outline->thickness };
+				drawQuad(quad, offset, outline->color);
+			}
+		}
+	}
+
+	// 本体.
+	for (const GlyphQuad& quad : quads) {
+		drawQuad(quad, { 0.0f,0.0f }, color);
 	}
 }
 

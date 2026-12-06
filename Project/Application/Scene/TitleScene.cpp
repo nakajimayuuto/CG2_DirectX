@@ -73,7 +73,7 @@ void TitleScene::Update() {
 
 	if (isSubmit_) {
 		if (fade_->isFinished()) {
-			SceneManager::GetInstance()->ChengeScene(SceneName::kGameScene);
+			SceneManager::GetInstance()->ChengeScene(nextSceneName_);
 		}
 	} else {
 		PhaseSelect();
@@ -168,8 +168,8 @@ void TitleScene::DiffucltyUpdate() {
 		currentDifficultySelectNum_++;
 		SoundManager::GetInstance()->SoundPlay("snd_select", 1.0f, 1.0f, SoundType::kSoundEffect);
 
-		if (currentDifficultySelectNum_ > 3) {
-			currentDifficultySelectNum_ = 3;
+		if (currentDifficultySelectNum_ > kStartSelectCount - 1) {
+			currentDifficultySelectNum_ = kStartSelectCount - 1;
 		}
 	}
 	if (TriggerUp()) {
@@ -185,16 +185,17 @@ void TitleScene::DiffucltyUpdate() {
 		InputManager::GetInstance()->SetVibration(0.1f, 0.1f, 0.5f);
 		SoundManager::GetInstance()->SoundPlay("snd_select", 1.0f, 1.0f, SoundType::kSoundEffect);
 		switch (currentDifficultySelectNum_) {
-		case 0:
-			DifficultyManager::GetInstance()->SetCurrentDifficulty(Difficulty::kDifficultyEasy);
-			break;
-		case 1:
+		case kStartWithTutorial:
+			// チュートリアルから始める → TutorialScene.
 			DifficultyManager::GetInstance()->SetCurrentDifficulty(Difficulty::kDifficultyNormal);
+			nextSceneName_ = SceneName::kTutorialScene;
 			break;
-		case 2:
-			DifficultyManager::GetInstance()->SetCurrentDifficulty(Difficulty::kDifficultyHard);
+		case kStartWithoutTutorial:
+			// チュートリアルなしで始める → GameScene.
+			DifficultyManager::GetInstance()->SetCurrentDifficulty(Difficulty::kDifficultyNormal);
+			nextSceneName_ = SceneName::kGameScene;
 			break;
-		case 3:
+		case kStartReturn:
 			currentMenuSelectNum_ = 0;
 			//currentPhase_ = TitlePhase::kMenuSelect;
 			currentPhase_ = TitlePhase::kTitle;
@@ -212,7 +213,7 @@ void TitleScene::SettingUpdate() {
 }
 
 void TitleScene::Draw() {
-	//ground_->Draw();
+	ground_->Draw();
 
 	//Renderer::GetInstance()->DrawModel(Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, { 0.0f,0.0f,0.0f }), "wall", { 1.0f,1.0f,1.0f,1.0f }, false);
 	//Renderer::GetInstance()->DrawBox(Transform::GetInitialValue({ 10.0f,10.0f,1.0f }, { 0.0f,0.0f,0.0f }, { 0.0f,5.0f,-75.0f }), "door", { 1.0f,1.0f,1.0f,1.0f });
@@ -261,44 +262,29 @@ void TitleScene::Draw() {
 		"menu_return", (currentMenuSelectNum_ == 2 ? Vector4(1.0f, 1.0f, 0.0f, 1.0f) : Vector4(1.0f, 1.0f, 1.0f, 1.0f)));
 
 
-	Renderer::GetInstance()->DrawSprite(
-		Transform::GetInitialValue({ 1.0f,1.0f ,1.0f }, { 0.0f,0.0f,0.0f },
-			{ Easing(kMenuPosX,-1100.0f,easeTimer_[static_cast<size_t>(TitlePhase::kDifficultySelect)],kUIAnimEaseTimerMax_,EaseType::kEaseIn),-250.0f,0.0f }
-		),
-		"ui_difficulty", Vector4(1.0f, 1.0f, 1.0f, 1.0f));
+	// ゲーム開始の選択(元の難易度選択と同じ位置・同じ動きで出す).
+	const float startSelectX = Easing(kMenuPosX, -1100.0f, easeTimer_[static_cast<size_t>(TitlePhase::kDifficultySelect)], kUIAnimEaseTimerMax_, EaseType::kEaseIn);
+	auto selectColor = [&](int32_t index) {
+		return currentDifficultySelectNum_ == index ? Vector4(1.0f, 1.0f, 0.0f, 1.0f) : Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+	};
+
+	// 枠線付きの文字で描画する.
+	TextOutline outline;
+	outline.thickness = kTitleTextOutlineThickness;
+	outline.color = { 0.0f,0.0f,0.0f,1.0f };
+
+	FontManager::GetInstance()->DrawStringWithOutline("main", std::string("ゲームスタート"), { startSelectX,-250.0f }, 44.0f, outline,
+		Vector4(1.0f, 1.0f, 1.0f, 1.0f), TextAlign::kCenter, TextVerticalAlign::kMiddle);
+
+	FontManager::GetInstance()->DrawStringWithOutline("main", std::string("チュートリアルから始める"), { startSelectX,-100.0f }, kStartSelectFontSize, outline,
+		selectColor(kStartWithTutorial), TextAlign::kCenter, TextVerticalAlign::kMiddle);
+
+	FontManager::GetInstance()->DrawStringWithOutline("main", std::string("チュートリアルなしで始める"), { startSelectX,0.0f }, kStartSelectFontSize, outline,
+		selectColor(kStartWithoutTutorial), TextAlign::kCenter, TextVerticalAlign::kMiddle);
 
 	Renderer::GetInstance()->DrawSprite(
-		Transform::GetInitialValue({ 1.0f,1.0f ,1.0f }, { 0.0f,0.0f,0.0f },
-			{ Easing(kMenuPosX,-1100.0f,easeTimer_[static_cast<size_t>(TitlePhase::kDifficultySelect)],kUIAnimEaseTimerMax_,EaseType::kEaseIn),-100.0f,0.0f }
-		),
-		"difficulty_easy", (currentDifficultySelectNum_ == 0 ? Vector4(1.0f, 1.0f, 0.0f, 1.0f) : Vector4(1.0f, 1.0f, 1.0f, 1.0f)));
-
-	Renderer::GetInstance()->DrawSprite(
-		Transform::GetInitialValue({ 1.0f,1.0f ,1.0f }, { 0.0f,0.0f,0.0f },
-			{ Easing(kMenuPosX,-1100.0f,easeTimer_[static_cast<size_t>(TitlePhase::kDifficultySelect)],kUIAnimEaseTimerMax_,EaseType::kEaseIn),0.0f,0.0f }
-		),
-		"difficulty_normal", (currentDifficultySelectNum_ == 1 ? Vector4(1.0f, 1.0f, 0.0f, 1.0f) : Vector4(1.0f, 1.0f, 1.0f, 1.0f)));
-	Renderer::GetInstance()->DrawSprite(
-		Transform::GetInitialValue({ 1.0f,1.0f ,1.0f }, { 0.0f,0.0f,0.0f },
-			{ Easing(kMenuPosX,-1100.0f,easeTimer_[static_cast<size_t>(TitlePhase::kDifficultySelect)],kUIAnimEaseTimerMax_,EaseType::kEaseIn),100.0f,0.0f }
-		),
-		"difficulty_hard", (currentDifficultySelectNum_ == 2 ? Vector4(1.0f, 1.0f, 0.0f, 1.0f) : Vector4(1.0f, 1.0f, 1.0f, 1.0f)));
-	Renderer::GetInstance()->DrawSprite(
-		Transform::GetInitialValue({ 1.0f,1.0f ,1.0f }, { 0.0f,0.0f,0.0f },
-			{ Easing(kMenuPosX,-1100.0f,easeTimer_[static_cast<size_t>(TitlePhase::kDifficultySelect)],kUIAnimEaseTimerMax_,EaseType::kEaseIn),200.0f,0.0f }
-		),
-		"ui_return", (currentDifficultySelectNum_ == 3 ? Vector4(1.0f, 1.0f, 0.0f, 1.0f) : Vector4(1.0f, 1.0f, 1.0f, 1.0f)));
-
-	Renderer::GetInstance()->DrawSprite(
-		Transform::GetInitialValue({ 1.0f,1.0f ,1.0f }, { 0.0f,0.0f,0.0f },
-			{ Easing(kMenuPosX,-1100.0f,easeTimer_[static_cast<size_t>(TitlePhase::kDifficultySelect)],kUIAnimEaseTimerMax_,EaseType::kEaseIn),0.0f,0.0f }
-		),
-		"difficulty_normal_outline", Vector4(1.0f, 1.0f, 1.0f, 1.0f));
-	Renderer::GetInstance()->DrawSprite(
-		Transform::GetInitialValue({ 1.0f,1.0f ,1.0f }, { 0.0f,0.0f,0.0f },
-			{ Easing(kMenuPosX,-1100.0f,easeTimer_[static_cast<size_t>(TitlePhase::kDifficultySelect)],kUIAnimEaseTimerMax_,EaseType::kEaseIn),100.0f,0.0f }
-		),
-		"difficulty_hard_outline", Vector4(1.0f, 1.0f, 1.0f, 1.0f));
+		Transform::GetInitialValue({ 1.0f,1.0f ,1.0f }, { 0.0f,0.0f,0.0f }, { startSelectX,100.0f,0.0f }),
+		"ui_return", selectColor(kStartReturn));
 
 	fade_->Draw();
 }

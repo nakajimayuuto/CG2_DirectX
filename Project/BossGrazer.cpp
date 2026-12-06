@@ -40,11 +40,16 @@ void BossGrazer::Update() {
 	AttackUpdate();
 
 	GrazeTimerUpdate();
+
+	// 発狂タイマーは常に減らす.
+	RageTimerUpdate();
+	// UIが出てくるEasing.
+	UIAppearUpdate();
 }
 
 void BossGrazer::Draw() {
 	Renderer::GetInstance()->DrawModel(transform_, "drill_ghost", { 1.0f, 0.5f, 0.5f, 1.0f }, false);
-	hpGauge_->Draw();
+	DrawGauges();
 }
 
 std::unique_ptr<IBossCutscene> BossGrazer::CreateCutscene() {

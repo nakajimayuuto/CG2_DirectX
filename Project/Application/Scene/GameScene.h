@@ -10,6 +10,7 @@
 #include "PauseMenu.h"
 #include "MapChipManager.h"
 #include "EnemyManager.h"
+#include "ControlGuide.h"
 
 class GameScene : public IScene {
 public:
@@ -38,8 +39,81 @@ private:
 	void BossIntroUpdate();
 	// 暗転しきった時にボスを出してカットシーンを準備する.
 	void SpawnBossAndSetupCutscene();
-	// カットシーンのカメラを実際のカメラに反映する.
+	// カットシーンのカメラを実際のカメラに反映する(登場 / 撃破のどちらか再生中の方).
 	void ApplyCutsceneCamera();
+
+	// 登場演出が終わって戦闘を始める時に呼ぶ(黒帯を画面外へ送り、ボスのUIを出す).
+	void FinishBossIntro();
+
+	// 上下の黒帯(タイトルシーンと同じもの).
+	void ShowLetterbox();   // すぐに出す.
+	void HideLetterbox();   // Easingで画面外へ送る.
+	void LetterboxUpdate();
+	void DrawLetterbox();
+
+	// ボス撃破演出を始める(暗転 → 撃破カットシーン → ゲームクリア).
+	void StartBossDefeat();
+	// ボス撃破演出中の更新. ボスとカメラ以外は止める.
+	void BossDefeatUpdate();
+
+	// ゲーム開始時の「強化しろ！」の更新・描画.
+	void StartBannerUpdate();
+	void DrawStartBanner();
+
+	// ボス出現までの残り時間(upgradeTimerゲージの下に出す).
+	void DrawBossSpawnCountdown();
+private:
+	// ボス撃破演出の段階.
+	enum class BossDefeatPhase {
+		kNone,     // 演出していない.
+		kFadeOut,  // 暗転中.
+		kFadeIn,   // 暗転が開けている途中(カットシーンは最初のキーで待機).
+		kCutscene, // 撃破カットシーン再生中.
+		kClear,    // ゲームクリア表示中.
+	};
+	BossDefeatPhase bossDefeatPhase_ = BossDefeatPhase::kNone;
+	// 再生中のボス撃破カットシーン.
+	std::unique_ptr<IBossCutscene> bossDefeatCutscene_;
+	std::unique_ptr<GameClearMenu> gameClearMenu_;
+
+	// ボス戦の経過時間(= ボスの討伐時間. 登場演出が終わってから撃破されるまで).
+	float bossBattleTime_ = 0.0f;
+
+	// 登場演出中のボス(演出が終わった時にUIを出すため. 演出が終わったら nullptr).
+	IBoss* introBoss_ = nullptr;
+private:
+	// 上下の黒帯.
+	enum class LetterboxPhase {
+		kHidden, // 出していない.
+		kShown,  // 出している.
+		kHiding, // 画面外へ送っている途中.
+	};
+	LetterboxPhase letterboxPhase_ = LetterboxPhase::kHidden;
+	float letterboxTimer_ = 0.0f;
+	static inline const float kLetterboxHeight = 50.0f;
+	static inline const float kLetterboxHideTime = 0.5f;
+private:
+	// ゲーム開始時の「強化しろ！」.
+	enum class StartBannerPhase {
+		kWait,    // 開始時の明転が終わるのを待つ.
+		kIn,      // 大きい所から縮みながら出てくる(GameOverと同じ演出).
+		kHold,    // 表示したまま待つ.
+		kFadeOut, // フェードアウト.
+		kFinish,
+	};
+	StartBannerPhase startBannerPhase_ = StartBannerPhase::kWait;
+	float startBannerTimer_ = 0.0f;
+	static inline const float kStartBannerInTime = 0.5f;
+	// 表示されてからフェードアウトを始めるまでの時間.
+	static inline const float kStartBannerHoldTime = 1.0f;
+	static inline const float kStartBannerFadeOutTime = 0.5f;
+	static inline const float kStartBannerFontSize = 96.0f;
+	// 出てくる時の最初の大きさ(倍率).
+	static inline const float kStartBannerStartScale = 4.0f;
+	// 「強化しろ！」の文字の枠線の太さ(px. 等倍の時).
+	static inline const float kStartBannerOutlineThickness = 5.0f;
+	// 「ボス出現まで」の文字の枠線の太さ(px).
+	static inline const float kTimerTextOutlineThickness = 3.0f;
 private:
 	// ボス登場演出の段階.
 	enum class BossIntroPhase {

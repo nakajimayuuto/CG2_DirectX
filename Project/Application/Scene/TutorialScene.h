@@ -8,6 +8,8 @@
 #include "GameCamera.h"
 #include "Fade.h"
 #include "EnemyManager.h"
+#include "PauseMenu.h"
+#include "ControlGuide.h"
 
 /// <summary>
 /// チュートリアルシーン.
@@ -105,6 +107,8 @@ private:
 	std::unique_ptr<Skydome> skydome_;
 	std::unique_ptr<Ground> ground_;
 	std::unique_ptr<Fade> fade_;
+	// ポーズメニュー(パッド : START、キーボード : P).
+	std::unique_ptr<PauseMenu> pauseMenu_;
 
 	TutorialStep currentStep_ = TutorialStep::kMove;
 

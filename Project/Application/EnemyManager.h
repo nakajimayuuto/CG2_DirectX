@@ -70,8 +70,33 @@ public:
 	// 全ての敵を倒す(財貨は落とさない).
 	void KillAllEnemies();
 
+	// 全ての敵と財貨をその場で消す(撃破されたボスは残す). ボス撃破演出の開始時に使う.
+	void ClearAllEnemies();
+
 	void SetFieldRange(const Vector2& fieldRange) { fieldRange_ = fieldRange; };
+
+	/*=============================================================
+	撃破されたボス.
+	HPが0になったボスはリストから外してここで預かる(撃破演出で描画・動かすため).
+	=============================================================*/
+	// 撃破されたボス(いなければ nullptr).
+	IBoss* GetDefeatedBoss() { return defeatedBoss_.get(); };
+	// 撃破されたボスを消す(撃破演出が終わった時に呼ぶ).
+	void ClearDefeatedBoss() { defeatedBoss_.reset(); };
+	// 撃破されたボスを描画する(撃破演出中に呼ぶ).
+	void DrawDefeatedBoss();
 private:
+	// 敵についていくライトを全て消す.
+	void DisableEnemyLights();
+private:
+	std::unique_ptr<IBoss> defeatedBoss_;
+
+	// 敵につけるライト(弾と同じく、名前付きのPointLightを使い回す).
+	static inline const uint32_t kEnemyLightMax = 20;
+	static inline const Vector4 kEnemyLightColor = { 1.0f,0.35f,0.35f,1.0f };
+	static inline const float kEnemyLightRadius = 4.0f;
+	static inline const float kBossLightRadius = 8.0f;
+	std::vector<std::string> enemyLightNames_;
 	static inline const float kEnemySpawnRadius = 15.0f;
 	float enemySpawnTimer_ = 0.0f;
 	float baseEnemySpawnTimeMax_ = 5.0f;

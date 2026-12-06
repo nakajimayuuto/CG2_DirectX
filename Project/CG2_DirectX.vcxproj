@@ -57,7 +57,8 @@
     <ClCompile Include="IBoss.cpp" />
     <ClCompile Include="Application\IBossCutscene.cpp" />
     <ClCompile Include="Application\BossGrazerCutscene.cpp" />
-    <ClCompile Include="Application\CutsceneGltfLoader.cpp" />
+    <ClCompile Include="Application\BossDefeatCutscene.cpp" />
+    <ClCompile Include="Application\ControlGuide.cpp" />    <ClCompile Include="Application\CutsceneGltfLoader.cpp" />
     <ClCompile Include="Managers\DialogBoxManager.cpp" />
     <ClCompile Include="Managers\GuiNode.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
@@ -294,7 +295,8 @@
     <ClInclude Include="IBoss.h" />
     <ClInclude Include="Application\IBossCutscene.h" />
     <ClInclude Include="Application\BossGrazerCutscene.h" />
-    <ClInclude Include="Application\CutsceneGltfLoader.h" />
+    <ClInclude Include="Application\BossDefeatCutscene.h" />
+    <ClInclude Include="Application\ControlGuide.h" />    <ClInclude Include="Application\CutsceneGltfLoader.h" />
     <ClInclude Include="Managers\GuiNode.h" />
     <ClInclude Include="Managers\ImGuiManager.h" />
     <ClInclude Include="Engine\Renderer\ParticleNodeMove.h" />

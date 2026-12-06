@@ -1,6 +1,7 @@
 #include "EnemyManager.h"
 #include "UpgradeManager.h"
 #include "TutorialEnemy.h"
+#include <format>
 EnemyManager* EnemyManager::GetInstance() {
 	static EnemyManager instance;
 	return &instance;
@@ -9,6 +10,18 @@ EnemyManager* EnemyManager::GetInstance() {
 void EnemyManager::Initialize() {
 	enemies_.clear();
 	golds_.clear();
+	defeatedBoss_.reset();
+
+	// 敵のライト(シーンを読み込みなおすたびに名前が増えないように作り直す).
+	enemyLightNames_.clear();
+	for (uint32_t i = 0; i < kEnemyLightMax; i++) {
+		enemyLightNames_.push_back(std::format("enemy_{}", i));
+		LightManager::GetInstance()->CreatePointLight(enemyLightNames_[i]);
+		LightData* light = LightManager::GetInstance()->GetLightData(enemyLightNames_[i]);
+		light->color = kEnemyLightColor;
+		light->radius = kEnemyLightRadius;
+		light->isActive = false;
+	}
 
 	enemySpawnTimer_ = 0.0f;
 	baseEnemySpawnTimeMax_ = 5.0f;
@@ -22,6 +35,10 @@ void EnemyManager::Update() {
 
 	for (auto it = enemies_.begin(); it != enemies_.end(); ) {
 		if (!(*it)->GetIsActive()) {
+			// HPが0になったボスは撃破演出のために預かっておく.
+			if ((*it)->GetIsBoss() && (*it)->GetHP() <= 0.0f && !defeatedBoss_) {
+				defeatedBoss_.reset(static_cast<IBoss*>(it->release()));
+			}
 			it = enemies_.erase(it);
 		} else {
 			++it;
@@ -31,6 +48,22 @@ void EnemyManager::Update() {
 	for (auto& enemy : enemies_) {
 		CollisionManager::GetInstance()->AddColliderList(enemy.get());
 	}
+
+	// 生きている敵の位置にライトを置く(弾のライトと同じ仕組み. 弾と同じくDebugでは点けない).
+	DisableEnemyLights();
+#ifndef _DEBUG
+	uint32_t lightIndex = 0;
+	for (auto& enemy : enemies_) {
+		if (lightIndex >= enemyLightNames_.size()) {
+			break;
+		}
+		LightData* light = LightManager::GetInstance()->GetLightData(enemyLightNames_[lightIndex]);
+		light->position = enemy->GetWorldPosition() + Vector3(0.0f, 1.0f, 0.0f);
+		light->radius = enemy->GetIsBoss() ? kBossLightRadius : kEnemyLightRadius;
+		light->isActive = true;
+		lightIndex++;
+	}
+#endif // _DEBUG
 
 	for (auto& gold : golds_) {
 		gold->Update();
@@ -56,6 +89,12 @@ void EnemyManager::Draw() {
 
 	for (auto& gold : golds_) {
 		gold->Draw();
+	}
+}
+
+void EnemyManager::DrawDefeatedBoss() {
+	if (defeatedBoss_) {
+		defeatedBoss_->Draw();
 	}
 }
 
@@ -160,6 +199,21 @@ void EnemyManager::SpawnUpdate() {
 				}
 			}
 		}
+	}
+}
+
+void EnemyManager::ClearAllEnemies() {
+	for (auto& enemy : enemies_) {
+		enemy->Kill();
+	}
+	enemies_.clear();
+	golds_.clear();
+	DisableEnemyLights();
+}
+
+void EnemyManager::DisableEnemyLights() {
+	for (const std::string& name : enemyLightNames_) {
+		LightManager::GetInstance()->SetLightIsActive(name, false);
 	}
 }
 

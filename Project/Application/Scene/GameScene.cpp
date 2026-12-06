@@ -1,5 +1,7 @@
 #include "GameScene.h"
 #include <algorithm>
+#include <cmath>
+#include <format>
 #include "Satlib.h"
 #include "../ProjectileManager.h"
 #include "../UpgradeManager.h"
@@ -71,6 +73,19 @@ void GameScene::Initialize() {
 
 	gameOverMenu_ = std::make_unique<GameOverMenu>();
 	gameOverMenu_->Initialize();
+
+	gameClearMenu_ = std::make_unique<GameClearMenu>();
+	gameClearMenu_->Initialize();
+
+	bossDefeatPhase_ = BossDefeatPhase::kNone;
+	bossDefeatCutscene_.reset();
+	introBoss_ = nullptr;
+	letterboxPhase_ = LetterboxPhase::kHidden;
+	letterboxTimer_ = 0.0f;
+	bossBattleTime_ = 0.0f;
+
+	startBannerPhase_ = StartBannerPhase::kWait;
+	startBannerTimer_ = 0.0f;
 	//gGamePhase = GamePhase::kBossLastJarona;
 
 	isBossDeath_ = false;
@@ -133,6 +148,17 @@ void GameScene::Update() {
 	}
 //#endif // _DEBUG
 
+	// ゲームクリア中はクリアメニューだけ動かす.
+	if (gameClearMenu_->GetIsActive()) {
+		gameClearMenu_->Update();
+		worldFrameEmitter_->Update();
+		worldBigFrameEmitter_->Update();
+		fade_->Update();
+
+		Camera::GetInstance()->Update();
+		return;
+	}
+
 	if (gameOverMenu_->GetIsActive()) {
 		if (gameOverMenu_->GetCanGameUpdate()) {
 			gameOverMenu_->Update();
@@ -157,7 +183,8 @@ void GameScene::Update() {
 		return;
 	} else {
 		if (!useSkipStart_) {
-			if (!gameOverMenu_->GetIsActive()) {
+			// ボス撃破演出中はポーズできない.
+			if (!gameOverMenu_->GetIsActive() && bossDefeatPhase_ == BossDefeatPhase::kNone) {
 				if (InputManager::GetInstance()->TriggerPadButton(INPUT_START) || InputManager::GetInstance()->TriggerKey(DIK_P)) {
 					pauseMenu_->ShowMenu();
 				}
@@ -166,20 +193,35 @@ void GameScene::Update() {
 		}
 	}
 
+	// ゲーム開始時の「強化しろ！」.
+	StartBannerUpdate();
+	// 黒帯を画面外へ送るEasing.
+	LetterboxUpdate();
+
 	// ボス登場演出中(暗転〜カットシーン)はボスとカメラ以外を止める.
 	if (bossIntroPhase_ != BossIntroPhase::kNone) {
 		BossIntroUpdate();
 		return;
 	}
 
-	upgradeTimer_ -= DeltaTime::GetInstance()->GetGameTime();
+	// ボス撃破演出中(暗転〜カットシーン)はボスとカメラ以外を止める.
+	if (bossDefeatPhase_ != BossDefeatPhase::kNone) {
+		BossDefeatUpdate();
+		return;
+	}
+
 	if (!isBossSpawn_) {
+		upgradeTimer_ -= DeltaTime::GetInstance()->GetGameTime();
 		if (upgradeTimer_ <= 0.0f) {
+			upgradeTimer_ = 0.0f;
 			StartBossBattle(BossType::kGrazer);
 			// 暗転が始まったら、このフレームからプレイヤーたちを止める.
 			BossIntroUpdate();
 			return;
 		}
+	} else {
+		// ボス戦中は討伐時間を記録する.
+		bossBattleTime_ += DeltaTime::GetInstance()->GetGameTime();
 	}
 
 	tutorialTimer_ += DeltaTime::GetInstance()->GetGameTime();
@@ -200,6 +242,11 @@ void GameScene::Update() {
 	EnemyManager::GetInstance()->Update();
 	if (!isBossSpawn_) {
 		EnemyManager::GetInstance()->SpawnUpdate();
+	}
+
+	// ボスが倒されたら撃破演出を始める(次のフレームからプレイヤーたちを止める).
+	if (EnemyManager::GetInstance()->GetDefeatedBoss() && bossDefeatPhase_ == BossDefeatPhase::kNone) {
+		StartBossDefeat();
 	}
 	player_->Update();
 	ClampPlayerInField();
@@ -250,8 +297,13 @@ void GameScene::Draw() {
 	ParticleManager::GetInstance()->Draw();
 
 	EnemyManager::GetInstance()->Draw();
+	// 撃破演出中のボス.
+	EnemyManager::GetInstance()->DrawDefeatedBoss();
 
 	DrawFieldRangeDebug();
+
+	// ボスの登場・撃破演出中の上下の黒帯.
+	DrawLetterbox();
 	//renderer->DrawSprite(Transform::GetInitialValue({ 1.0f,1.0f ,1.0f }, { 0.0f,0.0f,0.0f }, { 500.0f,200.0f,0.0f }), "play_guid", { 1.0f,1.0f,1.0f,1.0f });
 
 
@@ -266,11 +318,107 @@ void GameScene::Draw() {
 		}
 	}
 
+	const bool isCutscene = bossIntroPhase_ != BossIntroPhase::kNone || bossDefeatPhase_ != BossDefeatPhase::kNone;
+
+	// 右下の操作説明(演出中・ショップを開いている間は出さない).
+	if (!isCutscene && !UpgradeManager::GetInstance()->GetIsActive() && !gameOverMenu_->GetIsActive()) {
+		ControlGuide::Draw();
+	}
+
 	UpgradeManager::GetInstance()->Draw();
-	timerGauge_->Draw();
+
+	// ボスが出るまでは強化の残り時間ゲージと、ボス出現までの残り時間を出す.
+	if (!isBossSpawn_) {
+		timerGauge_->Draw();
+		DrawBossSpawnCountdown();
+	}
+
+	DrawStartBanner();
+
 	fade_->Draw();
 	pauseMenu_->Draw();
 	gameOverMenu_->Draw();
+	gameClearMenu_->Draw();
+}
+
+/*=============================================================
+ゲーム開始時の「強化しろ！」.
+=============================================================*/
+void GameScene::StartBannerUpdate() {
+	const float deltaTime = DeltaTime::GetInstance()->GetDeltaTime();
+	switch (startBannerPhase_) {
+	case StartBannerPhase::kWait:
+		// 開始時の明転が終わったら出す.
+		if (fade_->isFinished()) {
+			startBannerPhase_ = StartBannerPhase::kIn;
+			startBannerTimer_ = 0.0f;
+			SoundManager::GetInstance()->SoundPlay("snd_near_attack", 1.0f, 1.0f, kSoundEffect);
+		}
+		break;
+	case StartBannerPhase::kIn:
+		startBannerTimer_ += deltaTime;
+		if (startBannerTimer_ >= kStartBannerInTime) {
+			startBannerPhase_ = StartBannerPhase::kHold;
+			startBannerTimer_ = 0.0f;
+		}
+		break;
+	case StartBannerPhase::kHold:
+		// 表示されてから1秒後にフェードアウトを始める.
+		startBannerTimer_ += deltaTime;
+		if (startBannerTimer_ >= kStartBannerHoldTime) {
+			startBannerPhase_ = StartBannerPhase::kFadeOut;
+			startBannerTimer_ = 0.0f;
+		}
+		break;
+	case StartBannerPhase::kFadeOut:
+		startBannerTimer_ += deltaTime;
+		if (startBannerTimer_ >= kStartBannerFadeOutTime) {
+			startBannerPhase_ = StartBannerPhase::kFinish;
+			startBannerTimer_ = 0.0f;
+		}
+		break;
+	default:
+		break;
+	}
+}
+
+void GameScene::DrawStartBanner() {
+	float scale = 1.0f;
+	float alpha = 1.0f;
+	switch (startBannerPhase_) {
+	case StartBannerPhase::kIn:
+		// GameOverと同じ : 大きい所から縮みながら出てくる(半透明にはしない).
+		scale = Easing(kStartBannerStartScale, 1.0f, startBannerTimer_, kStartBannerInTime, EaseType::kEaseOut);
+		break;
+	case StartBannerPhase::kHold:
+		break;
+	case StartBannerPhase::kFadeOut:
+		alpha = Easing(1.0f, 0.0f, startBannerTimer_, kStartBannerFadeOutTime, EaseType::kEaseIn);
+		break;
+	default:
+		return;
+	}
+
+	const std::string text = "強化しろ！";
+	const float fontSize = kStartBannerFontSize * scale;
+	FontManager* font = FontManager::GetInstance();
+
+	// 枠線付きの文字(枠線の太さも文字と一緒に縮む).
+	TextOutline outline;
+	outline.thickness = kStartBannerOutlineThickness * scale;
+	outline.color = { 0.0f,0.0f,0.0f,alpha };
+	font->DrawStringWithOutline("main", text, { 0.0f,-100.0f }, fontSize, outline, { 1.0f,0.3f,0.2f,alpha }, TextAlign::kCenter, TextVerticalAlign::kMiddle);
+}
+
+void GameScene::DrawBossSpawnCountdown() {
+	// upgradeTimerゲージ(y = -320、高さ20)のすぐ下.
+	const int remain = static_cast<int>(std::ceil((std::max)(upgradeTimer_, 0.0f)));
+	const std::string text = std::format("ボス出現まで {}秒", remain);
+	TextOutline outline;
+	outline.thickness = kTimerTextOutlineThickness;
+	outline.color = { 0.0f,0.0f,0.0f,1.0f };
+	FontManager::GetInstance()->DrawStringWithOutline("main", text, { 0.0f,-290.0f }, 26.0f, outline,
+		{ 1.0f,0.6f,0.6f,1.0f }, TextAlign::kCenter, TextVerticalAlign::kMiddle);
 }
 
 void GameScene::CheckAllCollisions() {
@@ -397,6 +545,8 @@ void GameScene::BossIntroUpdate() {
 			// 真っ暗な間にボスを出して、カメラをカットシーンの最初の位置へ切り替える.
 			SpawnBossAndSetupCutscene();
 			ApplyCutsceneCamera();
+			// 演出中は上下に黒帯を出す(暗転中に出すので切り替わりは見えない).
+			ShowLetterbox();
 			fade_->Start(Fade::Status::FadeIn, kBossIntroFadeInTime);
 			bossIntroPhase_ = BossIntroPhase::kFadeIn;
 		}
@@ -407,7 +557,13 @@ void GameScene::BossIntroUpdate() {
 		ApplyCutsceneCamera();
 		fade_->Update();
 		if (fade_->isFinished()) {
-			bossIntroPhase_ = bossCutscene_ ? BossIntroPhase::kCutscene : BossIntroPhase::kNone;
+			if (bossCutscene_) {
+				bossIntroPhase_ = BossIntroPhase::kCutscene;
+			} else {
+				// カットシーンが無いボスはここで戦闘開始.
+				bossIntroPhase_ = BossIntroPhase::kNone;
+				FinishBossIntro();
+			}
 		}
 		break;
 
@@ -423,6 +579,7 @@ void GameScene::BossIntroUpdate() {
 			gameCamera->ClearOverrideTransform();
 			bossCutscene_.reset();
 			bossIntroPhase_ = BossIntroPhase::kNone;
+			FinishBossIntro();
 		}
 		break;
 
@@ -437,8 +594,62 @@ void GameScene::BossIntroUpdate() {
 	Camera::GetInstance()->Update();
 }
 
+void GameScene::FinishBossIntro() {
+	// 戦闘開始 : 黒帯だけを画面外へ送り、隠していたボスのUIを出す.
+	HideLetterbox();
+	if (introBoss_) {
+		introBoss_->ShowUI();
+		introBoss_ = nullptr;
+	}
+}
+
+/*=============================================================
+黒帯(演出中に上下に出す).
+=============================================================*/
+void GameScene::ShowLetterbox() {
+	letterboxPhase_ = LetterboxPhase::kShown;
+	letterboxTimer_ = 0.0f;
+}
+
+void GameScene::HideLetterbox() {
+	if (letterboxPhase_ != LetterboxPhase::kShown) {
+		return;
+	}
+	letterboxPhase_ = LetterboxPhase::kHiding;
+	letterboxTimer_ = 0.0f;
+}
+
+void GameScene::LetterboxUpdate() {
+	if (letterboxPhase_ != LetterboxPhase::kHiding) {
+		return;
+	}
+	letterboxTimer_ += DeltaTime::GetInstance()->GetDeltaTime();
+	if (letterboxTimer_ >= kLetterboxHideTime) {
+		letterboxTimer_ = 0.0f;
+		letterboxPhase_ = LetterboxPhase::kHidden;
+	}
+}
+
+void GameScene::DrawLetterbox() {
+	if (letterboxPhase_ == LetterboxPhase::kHidden) {
+		return;
+	}
+	// 画面外へ送る量(隠している途中だけEasingで増える).
+	const float offset = (letterboxPhase_ == LetterboxPhase::kHiding) ?
+		Easing(0.0f, kLetterboxHeight + 10.0f, letterboxTimer_, kLetterboxHideTime, EaseType::kEaseIn) : 0.0f;
+	const float y = 360.0f - kLetterboxHeight * 0.5f + offset;
+
+	// タイトルシーンと同じ黒帯.
+	Renderer* renderer = Renderer::GetInstance();
+	renderer->DrawSprite(Transform::GetInitialValue({ 1.0f,1.0f ,1.0f }, { 0.0f,0.0f,0.0f }, { 0.0f,-y,0.0f }),
+		Vector2(1280.0f, kLetterboxHeight), "white_template", { 0.0f,0.0f,0.0f,1.0f });
+	renderer->DrawSprite(Transform::GetInitialValue({ 1.0f,1.0f ,1.0f }, { 0.0f,0.0f,0.0f }, { 0.0f,y,0.0f }),
+		Vector2(1280.0f, kLetterboxHeight), "white_template", { 0.0f,0.0f,0.0f,1.0f });
+}
+
 void GameScene::SpawnBossAndSetupCutscene() {
 	IBoss* boss = EnemyManager::GetInstance()->SpawnBoss({ 0.0f,0.0f,0.0f }, pendingBossType_);
+	introBoss_ = boss;
 	if (!boss) {
 		return;
 	}
@@ -454,8 +665,89 @@ void GameScene::ApplyCutsceneCamera() {
 	GameCamera* gameCamera = GameCamera::GetInstance();
 	if (bossCutscene_) {
 		gameCamera->SetOverrideTransform(bossCutscene_->GetCameraTransform());
+	} else if (bossDefeatCutscene_) {
+		gameCamera->SetOverrideTransform(bossDefeatCutscene_->GetCameraTransform());
 	}
 	gameCamera->Update();
+}
+
+/*=============================================================
+ボス撃破演出.
+=============================================================*/
+void GameScene::StartBossDefeat() {
+	// 登場と同じように、暗転しきってから撃破カットシーンを始める.
+	bossDefeatPhase_ = BossDefeatPhase::kFadeOut;
+	// ショップが開いていたら閉じる.
+	UpgradeManager::GetInstance()->CloseImmediately();
+	DeltaTime::GetInstance()->SetGameTimeSpeed(1.0f);
+
+	fade_->SetColor({ 0.0f,0.0f,0.0f });
+	fade_->Start(Fade::Status::FadeOut, kBossIntroFadeOutTime);
+}
+
+void GameScene::BossDefeatUpdate() {
+	GameCamera* gameCamera = GameCamera::GetInstance();
+	EnemyManager* enemyManager = EnemyManager::GetInstance();
+
+	// プレイヤー・敵・弾・当たり判定は更新しない(完全に止める).
+	switch (bossDefeatPhase_) {
+	case BossDefeatPhase::kFadeOut:
+		gameCamera->Update();
+		fade_->Update();
+		if (fade_->isFinished()) {
+			// 真っ暗な間に残っている敵と弾を消し、カメラを撃破カットシーンの最初の位置へ切り替える.
+			enemyManager->ClearAllEnemies();
+			ProjectileManager::GetInstance()->ClearAll();
+
+			IBoss* boss = enemyManager->GetDefeatedBoss();
+			if (boss) {
+				bossDefeatCutscene_ = boss->CreateDefeatCutscene();
+				if (bossDefeatCutscene_) {
+					bossDefeatCutscene_->Start(boss->GetTransformPointer());
+				}
+			}
+			ApplyCutsceneCamera();
+			// 演出中は上下に黒帯を出す(暗転中に出す. ゲームクリアの表示中もそのまま).
+			ShowLetterbox();
+			fade_->Start(Fade::Status::FadeIn, kBossIntroFadeInTime);
+			bossDefeatPhase_ = BossDefeatPhase::kFadeIn;
+		}
+		break;
+
+	case BossDefeatPhase::kFadeIn:
+		ApplyCutsceneCamera();
+		fade_->Update();
+		if (fade_->isFinished()) {
+			bossDefeatPhase_ = BossDefeatPhase::kCutscene;
+		}
+		break;
+
+	case BossDefeatPhase::kCutscene:
+		if (bossDefeatCutscene_) {
+			bossDefeatCutscene_->Update(gameCamera->GetTransform());
+			ApplyCutsceneCamera();
+		}
+		fade_->Update();
+
+		if (!bossDefeatCutscene_ || bossDefeatCutscene_->GetIsFinished()) {
+			// 演出が終わったらボスを消して、ゲームクリアを出す.
+			gameCamera->ClearOverrideTransform();
+			bossDefeatCutscene_.reset();
+			enemyManager->ClearDefeatedBoss();
+			gameClearMenu_->ShowMenu(bossBattleTime_);
+			bossDefeatPhase_ = BossDefeatPhase::kClear;
+		}
+		break;
+
+	default:
+		break;
+	}
+
+	// 背景の演出は動かす.
+	worldFrameEmitter_->Update();
+	worldBigFrameEmitter_->Update();
+
+	Camera::GetInstance()->Update();
 }
 
 void GameScene::TutorialInitialize() {

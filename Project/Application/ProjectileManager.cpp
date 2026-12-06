@@ -21,6 +21,19 @@ void ProjectileManager::Initialize() {
 	}
 }
 
+void ProjectileManager::ClearAll() {
+	bullets.clear();
+	pendingBullets_.clear();
+	waves.clear();
+	spikes.clear();
+	explodes.clear();
+
+	// 弾についていたライトも消す.
+	for (auto& name : lightNames_) {
+		LightManager::GetInstance()->SetLightIsActive(name, false);
+	}
+}
+
 void ProjectileManager::Update() {
 	uint32_t currentLightNum_ = 0;
 

@@ -17,6 +17,8 @@ public:
 
 	bool GetIsBoss() { return isBoss_; };
 
+	float GetHP() const { return currentHP_; };
+
 	void SetFieldRange(const Vector2& fieldRange) { fieldRange_ = fieldRange; };
 protected:
 	void ApproachUpdate();

@@ -52,6 +52,9 @@ void TutorialScene::Initialize() {
 	fade_->SetColor({ 0.0f,0.0f,0.0f });
 	fade_->Start(Fade::Status::FadeIn, 1.0f);
 
+	pauseMenu_ = std::make_unique<PauseMenu>();
+	pauseMenu_->Initialize();
+
 	isShowFinishUI_ = false;
 	finishUITimer_ = 0.0f;
 	isSceneChanging_ = false;
@@ -81,6 +84,25 @@ void TutorialScene::Update() {
 		Renderer::GetInstance()->ChangeUseDebugLine();
 	}
 #endif // _DEBUG
+
+	// ポーズ中はポーズメニューだけ動かす.
+	if (pauseMenu_->GetIsActive()) {
+		pauseMenu_->Update();
+		fade_->Update();
+		SetFixedCamera();
+		Camera::GetInstance()->Update();
+		return;
+	}
+	// START / P でポーズ(GameSceneへ移るフェード中は開かない).
+	if (!isSceneChanging_) {
+		InputManager* input = InputManager::GetInstance();
+		if (input->TriggerPadButton(PadButtons::INPUT_START) || input->TriggerKey(DIK_P)) {
+			pauseMenu_->ShowMenu();
+			SetFixedCamera();
+			Camera::GetInstance()->Update();
+			return;
+		}
+	}
 
 	EnemyManager::GetInstance()->Update();
 	player_->Update();
@@ -134,11 +156,17 @@ void TutorialScene::Draw() {
 	// 課題の表示はショップより奥に描画する(ショップを開いている間はショップが見えるように).
 	DrawStepUI();
 
+	// 右下の操作説明(ショップ・終了UIを出している間は出さない).
+	if (!UpgradeManager::GetInstance()->GetIsActive() && !isShowFinishUI_) {
+		ControlGuide::Draw();
+	}
+
 	UpgradeManager::GetInstance()->Draw();
 
 	DrawFinishUI();
 
 	fade_->Draw();
+	pauseMenu_->Draw();
 }
 
 void TutorialScene::CheckAllCollisions() {
@@ -417,11 +445,11 @@ std::string TutorialScene::GetStepHint(TutorialStep step) const {
 	const bool isPad = InputManager::GetInstance()->IsGamePadConnect();
 	switch (step) {
 	case TutorialStep::kMove:
-		return isPad ? "左スティックで移動" : "WASDで移動";
+		return isPad ? "Lスティックで移動" : "WASDで移動";
 	case TutorialStep::kAttack:
-		return isPad ? "右スティックでねらって R2でショット" : "マウスでねらって 左クリックでショット";
+		return isPad ? "Rスティックでねらって ZRでショット" : "マウスでねらって 左クリックでショット";
 	case TutorialStep::kGraze:
-		return "弾の近くを通るとEXPがたまる";
+		return isPad ? "Lスティックで弾の近くを通るとEXPがたまる" : "WASDで弾の近くを通るとEXPがたまる";
 	case TutorialStep::kShopOpen:
 		return isPad ? "Aボタンでショップを開く" : "Spaceキーでショップを開く";
 	default:

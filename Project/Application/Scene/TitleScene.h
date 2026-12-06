@@ -49,7 +49,20 @@ private:
 	static inline float kRotateAngleSpeed = Radian(15.0f);
 
 	bool isSubmit_;
+	// 決定した時に移るシーン(チュートリアルから / チュートリアルなしで).
+	SceneName nextSceneName_ = SceneName::kTutorialScene;
 	TitlePhase currentPhase_;
+
+	// ゲーム開始の選択肢(元の難易度選択の位置に並べる).
+	enum StartSelect : int32_t {
+		kStartWithTutorial,    // チュートリアルから始める.
+		kStartWithoutTutorial, // チュートリアルなしで始める.
+		kStartReturn,          // 戻る.
+		kStartSelectCount,
+	};
+	static inline float kStartSelectFontSize = 32.0f;
+	// 文字の枠線の太さ(px).
+	static inline const float kTitleTextOutlineThickness = 3.0f;
 
 	int32_t currentMenuSelectNum_;
 	int32_t currentDifficultySelectNum_;

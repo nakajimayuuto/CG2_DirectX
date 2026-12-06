@@ -228,6 +228,9 @@ public:
 
 	void Initialize();
 
+	// 出ている弾・波・トゲ・爆発をすべて消す(ボス撃破演出の開始時などに使う).
+	void ClearAll();
+
 	void Update();
 
 	void Draw();

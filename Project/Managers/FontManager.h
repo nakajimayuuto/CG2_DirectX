@@ -35,6 +35,14 @@ enum class TextVerticalAlign {
 };
 
 /// <summary>
+/// 文字の枠線(縁取り)の設定.
+/// </summary>
+struct TextOutline {
+	float thickness = 2.0f;                  // 枠線の太さ(描画時のpx). 0以下なら枠線なし.
+	Vector4 color = { 0.0f,0.0f,0.0f,1.0f }; // 枠線の色.
+};
+
+/// <summary>
 /// 1文字分の情報(すべてベイク時のピクセル単位).
 /// </summary>
 struct FontGlyph {
@@ -80,6 +88,18 @@ public:
 	void DrawString(const std::string& fontName, const std::wstring& text, const Vector2& position, float fontSize, float yBlank, const Vector4& color = { 1.0f,1.0f,1.0f,1.0f }, TextAlign align = TextAlign::kLeft, TextVerticalAlign verticalAlign = TextVerticalAlign::kTop);
 	void DrawString(const std::string& fontName, const std::string& text, const Vector2& position, float fontSize, const Vector4& color = { 1.0f,1.0f,1.0f,1.0f }, TextAlign align = TextAlign::kLeft, TextVerticalAlign verticalAlign = TextVerticalAlign::kTop) {DrawString(fontName,text,position,fontSize,0.0f,color,align,verticalAlign);};
 	void DrawString(const std::string& fontName, const std::wstring& text, const Vector2& position, float fontSize, const Vector4& color = { 1.0f,1.0f,1.0f,1.0f }, TextAlign align = TextAlign::kLeft, TextVerticalAlign verticalAlign = TextVerticalAlign::kTop) {DrawString(fontName, text, position, fontSize, 0.0f, color, align, verticalAlign);};
+
+	/// <summary>
+	/// 枠線(縁取り)付きで文字列を描画する.
+	/// 枠線は文字を枠線色で周囲にずらして描いた後、本体を上に重ねて作る.
+	/// 1文字あたりのスプライト使用数 : 太さ2px以下は9枚、それより太いと17枚.
+	/// </summary>
+	/// <param name="outline">枠線の太さ・色</param>
+	/// その他の引数はDrawStringと同じ.
+	void DrawStringWithOutline(const std::string& fontName, const std::string& text, const Vector2& position, float fontSize, float yBlank, const TextOutline& outline, const Vector4& color = { 1.0f,1.0f,1.0f,1.0f }, TextAlign align = TextAlign::kLeft, TextVerticalAlign verticalAlign = TextVerticalAlign::kTop);
+	void DrawStringWithOutline(const std::string& fontName, const std::wstring& text, const Vector2& position, float fontSize, float yBlank, const TextOutline& outline, const Vector4& color = { 1.0f,1.0f,1.0f,1.0f }, TextAlign align = TextAlign::kLeft, TextVerticalAlign verticalAlign = TextVerticalAlign::kTop);
+	void DrawStringWithOutline(const std::string& fontName, const std::string& text, const Vector2& position, float fontSize, const TextOutline& outline, const Vector4& color = { 1.0f,1.0f,1.0f,1.0f }, TextAlign align = TextAlign::kLeft, TextVerticalAlign verticalAlign = TextVerticalAlign::kTop) { DrawStringWithOutline(fontName, text, position, fontSize, 0.0f, outline, color, align, verticalAlign); };
+	void DrawStringWithOutline(const std::string& fontName, const std::wstring& text, const Vector2& position, float fontSize, const TextOutline& outline, const Vector4& color = { 1.0f,1.0f,1.0f,1.0f }, TextAlign align = TextAlign::kLeft, TextVerticalAlign verticalAlign = TextVerticalAlign::kTop) { DrawStringWithOutline(fontName, text, position, fontSize, 0.0f, outline, color, align, verticalAlign); };
 
 	/// <summary>
 	/// 文字列を描画した時の大きさを返す.
@@ -141,6 +161,9 @@ private:
 
 	std::string GetPngPath(const std::string& name) const;
 	std::string GetJsonPath(const std::string& name) const;
+
+	// 文字列描画の本体(outlineがnullptrなら枠線なし).
+	void DrawStringInternal(const std::string& fontName, const std::string& text, const Vector2& position, float fontSize, float yBlank, const Vector4& color, TextAlign align, TextVerticalAlign verticalAlign, const TextOutline* outline);
 
 	// jsonと画像を読み込んでFontDataを作る.
 	bool LoadGenerated(FontData& font);
