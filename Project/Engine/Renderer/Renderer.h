@@ -360,6 +360,8 @@ public:
 	/// <param name="name">テクスチャネーム</param>
 	/// <param name="color">色</param>
 	void DrawBox(const Transform& transform, const std::string& name, const Vector4& color) { DrawBox(transform, TextureManager::GetInstance()->GetTextureInfo(name), color); };
+	
+	void DrawBox(const Transform& transform, const Transform& uvTransform, const std::string& name, const Vector4& color) { DrawBox(transform, uvTransform, TextureManager::GetInstance()->GetTextureInfo(name), color); };
 
 	/// <summary>
 	/// ワイヤーフレームのボックスの描画.

@@ -10,6 +10,8 @@ public:
 
 	bool GetIsActive() { return isActive_; };
 
+	void SetIsActive(bool isActive) { isActive_ = isActive; };
+
 	// HPに関係なく倒す(財貨は落とさない). チュートリアルなどで使う.
 	void Kill();
 

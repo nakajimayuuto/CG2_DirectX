@@ -34,7 +34,7 @@ public:
 	void RegisterGlobalVariables();
 	void ApplyGlobalVariables();
 private:
-	static inline const uint32_t kLightMax = 64;
+	static inline const uint32_t kLightMax = 128;
 	Microsoft::WRL::ComPtr<ID3D12Resource> pointLightResource = nullptr;
 
 	PointLightData* pointLightData = nullptr;

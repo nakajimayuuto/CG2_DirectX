@@ -31,6 +31,31 @@ private:
 	void ClampPlayerInField();
 	// 移動できる範囲をデバッグ用の線で描画する.
 	void DrawFieldRangeDebug();
+
+	// 暗転を始めて、暗転しきったらボスを出して登場カットシーンを始める.
+	void StartBossBattle(BossType type);
+	// ボス登場演出中(暗転〜カットシーン終了)の更新. ボスとカメラ以外は止める.
+	void BossIntroUpdate();
+	// 暗転しきった時にボスを出してカットシーンを準備する.
+	void SpawnBossAndSetupCutscene();
+	// カットシーンのカメラを実際のカメラに反映する.
+	void ApplyCutsceneCamera();
+private:
+	// ボス登場演出の段階.
+	enum class BossIntroPhase {
+		kNone,     // 演出していない.
+		kFadeOut,  // 暗転中.
+		kFadeIn,   // 暗転が開けている途中(カットシーンは最初のキーで待機).
+		kCutscene, // カットシーン再生中.
+	};
+	BossIntroPhase bossIntroPhase_ = BossIntroPhase::kNone;
+	// 暗転しきった時に出すボス.
+	BossType pendingBossType_ = BossType::kGrazer;
+	// 再生中のボス登場カットシーン(再生していない時は nullptr).
+	std::unique_ptr<IBossCutscene> bossCutscene_;
+	// 暗転・明転にかける時間.
+	static inline float kBossIntroFadeOutTime = 0.6f;
+	static inline float kBossIntroFadeInTime = 0.6f;
 private:
 	// プレイヤーの移動できる範囲(原点中心. x = 横幅, y = 奥行き(Z)).
 	Vector2 fieldRange_;
@@ -38,6 +63,8 @@ private:
 	static inline float kFieldRangeRate = 1.3f;
 	// 移動範囲の基準にする地面の高さ.
 	static inline float kFieldGroundY = 0.0f;
+	// 上下の端に着いた時にカメラがフィールドの外を映す奥行きの幅.
+	static inline float kCameraOverflowZ = 3.0f;
 	// 壁際でプレイヤーの体がはみ出さないようにする余白.
 	static inline float kFieldPlayerMargin = 1.5f;
 private:

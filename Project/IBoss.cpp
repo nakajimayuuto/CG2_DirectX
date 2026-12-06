@@ -63,15 +63,13 @@ void IBoss::RandomAttackSelect(uint32_t useAttackMax){
 		return;
 	}
 
-	isPlayAttack_ = true;
-
 	if (useAttackMax == 1) {
 		attackRequest_ = Attacks::kAttack1; 
 		return;
 	}
 
 	while (true){
-		attackRequest_ = static_cast<Attacks>(Random::GetInstance()->RandomFloat(0.0f, static_cast<float>(useAttackMax) - 1.0f));
+		attackRequest_ = static_cast<Attacks>(Random::GetInstance()->RandomFloat(0.0f, static_cast<float>(useAttackMax)));
 
 		if (attackRequest_ != preAttack_) {
 			break;

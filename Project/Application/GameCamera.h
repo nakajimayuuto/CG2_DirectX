@@ -54,10 +54,18 @@ public:
 	/// カメラが映してよいフィールドの範囲(原点中心. x = 横幅, y = 奥行き)を設定する.
 	/// 設定するとカメラは 左右は画面下端の幅, 前後は画面の上端・下端 がこの範囲から出ないように止まる.
 	/// (画面上部の左右はフィールドの外が映ってもよい)
+	/// overflowZ : 上下の端に着いた時にフィールドの外を映してよい奥行きの幅.
 	/// </summary>
-	void SetFieldRange(const Vector2& fieldRange, float groundY) { fieldRange_ = fieldRange; fieldGroundY_ = groundY; useFieldClamp_ = true; };
+	void SetFieldRange(const Vector2& fieldRange, float groundY, float overflowZ = 0.0f) { fieldRange_ = fieldRange; fieldGroundY_ = groundY; fieldOverflowZ_ = overflowZ; useFieldClamp_ = true; };
 
 	void ClearFieldRange() { useFieldClamp_ = false; };
+
+	/// <summary>
+	/// カットシーンなどでカメラを直接動かす. 設定中は追従の計算は続けるが、実際のカメラにはこちらを使う.
+	/// (GetTransform() は追従カメラの Transform のまま)
+	/// </summary>
+	void SetOverrideTransform(const Transform& transform) { overrideTransform_ = transform; useOverride_ = true; };
+	void ClearOverrideTransform() { useOverride_ = false; };
 private:
 	void FieldRangeClamp();
 private:
@@ -131,4 +139,10 @@ private:
 	Vector2 fieldRange_ = {};
 	// フィールドの地面の高さ.
 	float fieldGroundY_ = 0.0f;
+	// 上下の端でフィールドの外を映してよい奥行きの幅.
+	float fieldOverflowZ_ = 0.0f;
+
+	// カットシーン用にカメラを上書きするか.
+	bool useOverride_ = false;
+	Transform overrideTransform_ = Transform::GetInitialValue();
 };

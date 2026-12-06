@@ -43,6 +43,7 @@ void GameScene::Initialize() {
 	ground_->Initialize();
 
 	ProjectileManager::GetInstance()->Initialize();
+	ProjectileManager::GetInstance()->SetFieldRange(fieldRange_);
 
 	worldFrameEmitter_ = std::make_unique<Emitter>();
 	worldFrameEmitter_->SetParticle(ParticleManager::GetInstance()->GetParticles("fire"));
@@ -84,6 +85,8 @@ void GameScene::Initialize() {
 
 	upgradeTimer_ = kUpgradeTimeMax;
 	isBossSpawn_ = false;
+	bossCutscene_.reset();
+	bossIntroPhase_ = BossIntroPhase::kNone;
 	timerGauge_ = std::make_unique<HPGauge>();
 	timerGauge_->Initialize(&upgradeTimer_, kUpgradeTimeMax, { 1000.0f,20.0f });
 	timerGauge_->SetPosition({ 0.0f,-320.0f });
@@ -97,7 +100,7 @@ void GameScene::Update() {
 	Player::ApplyGlobalVariables();
 
 	skydome_->Update();
-#ifdef _DEBUG
+//#ifdef _DEBUG
 
 	if (InputManager::GetInstance()->TriggerKey(DIK_R)) {
 		SceneManager::GetInstance()->ReloadScene();
@@ -122,26 +125,13 @@ void GameScene::Update() {
 	if (InputManager::GetInstance()->TriggerKey(DIK_F7)) {
 		EnemyManager::GetInstance()->SpawnEnemy({ 0.0f,0.0f,0.0f }, EnemyType::kShotEnemy);
 	}
-	if (InputManager::GetInstance()->TriggerKey(DIK_F8)) {
-		EnemyManager::GetInstance()->SpawnBoss({ 0.0f,0.0f,0.0f }, BossType::kGrazer);
-		isBossSpawn_ = true;
-		//ProjectileManager::GetInstance()->CreateBullet(Transform::GetInitialValue(), {0.0f,0.0f,0.0f},BulletType::kExplode,kCollisionEnemyAttack,10.0f,0.5f);
+	if (InputManager::GetInstance()->TriggerKey(DIK_F8) && bossIntroPhase_ == BossIntroPhase::kNone) {
+		StartBossBattle(BossType::kGrazer);
 	}
 	if (InputManager::GetInstance()->TriggerKey(DIK_F9)) {
 		upgradeTimer_ = 10.0f;
-		//ProjectileManager::GetInstance()->CreateBullet(Transform::GetInitialValue(), {0.0f,0.0f,0.0f},BulletType::kExplode,kCollisionEnemyAttack,10.0f,0.5f);
 	}
-#endif // _DEBUG
-
-	ImGui::Begin("directionalLightBug");
-
-	DirectionalLightData* dData = LightManager::GetInstance()->GetDirectionalLightData();
-
-	ImGui::Text("c%f,%f,%f,%f", dData->color.x, dData->color.y, dData->color.z, dData->color.w);
-	ImGui::Text("d%f,%f,%f", dData->direction.x, dData->direction.y, dData->direction.z);
-	ImGui::Text("i%f", dData->intensity);
-
-	ImGui::End();
+//#endif // _DEBUG
 
 	if (gameOverMenu_->GetIsActive()) {
 		if (gameOverMenu_->GetCanGameUpdate()) {
@@ -176,11 +166,19 @@ void GameScene::Update() {
 		}
 	}
 
+	// ボス登場演出中(暗転〜カットシーン)はボスとカメラ以外を止める.
+	if (bossIntroPhase_ != BossIntroPhase::kNone) {
+		BossIntroUpdate();
+		return;
+	}
+
 	upgradeTimer_ -= DeltaTime::GetInstance()->GetGameTime();
 	if (!isBossSpawn_) {
 		if (upgradeTimer_ <= 0.0f) {
-			EnemyManager::GetInstance()->SpawnBoss({ 0.0f,0.0f,0.0f }, BossType::kGrazer);
-			isBossSpawn_ = true;
+			StartBossBattle(BossType::kGrazer);
+			// 暗転が始まったら、このフレームからプレイヤーたちを止める.
+			BossIntroUpdate();
+			return;
 		}
 	}
 
@@ -317,8 +315,8 @@ void GameScene::CalculateFieldRange() {
 	const Vector2 cameraRange = gameCamera->CalculateViewRange(kFieldGroundY);
 	fieldRange_ = { cameraRange.x * kFieldRangeRate,cameraRange.y * kFieldRangeRate };
 
-	// カメラが範囲の外を映さないようにする.
-	gameCamera->SetFieldRange(fieldRange_, kFieldGroundY);
+	// カメラが範囲の外を映さないようにする(上下の端では kCameraOverflowZ の分だけ外を映す).
+	gameCamera->SetFieldRange(fieldRange_, kFieldGroundY, kCameraOverflowZ);
 	gameCamera->Update();
 }
 
@@ -371,6 +369,93 @@ void GameScene::DrawFieldRangeDebug() {
 	renderer->DrawLine(viewNearRight, viewNearLeft, viewColor);
 	renderer->DrawLine(viewNearLeft, viewFarLeft, viewColor);
 #endif // _DEBUG
+}
+
+/*=============================================================
+ボス登場カットシーン.
+=============================================================*/
+void GameScene::StartBossBattle(BossType type) {
+	// ボスは暗転しきってから出す.
+	pendingBossType_ = type;
+	isBossSpawn_ = true;
+	bossIntroPhase_ = BossIntroPhase::kFadeOut;
+
+	fade_->SetColor({ 0.0f,0.0f,0.0f });
+	fade_->Start(Fade::Status::FadeOut, kBossIntroFadeOutTime);
+}
+
+void GameScene::BossIntroUpdate() {
+	GameCamera* gameCamera = GameCamera::GetInstance();
+
+	// プレイヤー・敵・弾・当たり判定は更新しない(完全に止める).
+	switch (bossIntroPhase_) {
+	case BossIntroPhase::kFadeOut:
+		// 暗転中. カメラは追従のまま.
+		gameCamera->Update();
+		fade_->Update();
+		if (fade_->isFinished()) {
+			// 真っ暗な間にボスを出して、カメラをカットシーンの最初の位置へ切り替える.
+			SpawnBossAndSetupCutscene();
+			ApplyCutsceneCamera();
+			fade_->Start(Fade::Status::FadeIn, kBossIntroFadeInTime);
+			bossIntroPhase_ = BossIntroPhase::kFadeIn;
+		}
+		break;
+
+	case BossIntroPhase::kFadeIn:
+		// 暗転が開けるまでカットシーンは最初のキーで止めておく.
+		ApplyCutsceneCamera();
+		fade_->Update();
+		if (fade_->isFinished()) {
+			bossIntroPhase_ = bossCutscene_ ? BossIntroPhase::kCutscene : BossIntroPhase::kNone;
+		}
+		break;
+
+	case BossIntroPhase::kCutscene:
+		// ボスの Transform とカメラの Transform はカットシーンが決める.
+		// 戻り先にはプレイヤー追従カメラの Transform を渡す(プレイヤーは止まっているので動かない).
+		bossCutscene_->Update(gameCamera->GetTransform());
+		ApplyCutsceneCamera();
+		fade_->Update();
+
+		if (bossCutscene_->GetIsFinished()) {
+			// 最後のフレームで追従カメラの位置に戻っているので、そのまま追従に切り替える.
+			gameCamera->ClearOverrideTransform();
+			bossCutscene_.reset();
+			bossIntroPhase_ = BossIntroPhase::kNone;
+		}
+		break;
+
+	default:
+		break;
+	}
+
+	// 背景の演出は動かす.
+	worldFrameEmitter_->Update();
+	worldBigFrameEmitter_->Update();
+
+	Camera::GetInstance()->Update();
+}
+
+void GameScene::SpawnBossAndSetupCutscene() {
+	IBoss* boss = EnemyManager::GetInstance()->SpawnBoss({ 0.0f,0.0f,0.0f }, pendingBossType_);
+	if (!boss) {
+		return;
+	}
+
+	// ボスごとの専用カットシーンを作ってもらう(Start で最初のキーの状態になる).
+	bossCutscene_ = boss->CreateCutscene();
+	if (bossCutscene_) {
+		bossCutscene_->Start(boss->GetTransformPointer());
+	}
+}
+
+void GameScene::ApplyCutsceneCamera() {
+	GameCamera* gameCamera = GameCamera::GetInstance();
+	if (bossCutscene_) {
+		gameCamera->SetOverrideTransform(bossCutscene_->GetCameraTransform());
+	}
+	gameCamera->Update();
 }
 
 void GameScene::TutorialInitialize() {

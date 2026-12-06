@@ -513,6 +513,15 @@
     <ClCompile Include="IBoss.cpp">
       <Filter>Application\Enemy\EnemyManager</Filter>
     </ClCompile>
+    <ClCompile Include="Application\IBossCutscene.cpp">
+      <Filter>Application\Enemy\EnemyManager</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\BossGrazerCutscene.cpp">
+      <Filter>Application\Enemy\EnemyManager</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\CutsceneGltfLoader.cpp">
+      <Filter>Application\Enemy\EnemyManager</Filter>
+    </ClCompile>
     <ClCompile Include="Application\TutorialEnemy.cpp">
       <Filter>Application\Enemy</Filter>
     </ClCompile>
@@ -792,6 +801,15 @@
       <Filter>Application\Enemy\EnemyManager</Filter>
     </ClInclude>
     <ClInclude Include="IBoss.h">
+      <Filter>Application\Enemy\EnemyManager</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\IBossCutscene.h">
+      <Filter>Application\Enemy\EnemyManager</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\BossGrazerCutscene.h">
+      <Filter>Application\Enemy\EnemyManager</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\CutsceneGltfLoader.h">
       <Filter>Application\Enemy\EnemyManager</Filter>
     </ClInclude>
   </ItemGroup>

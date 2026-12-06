@@ -1,6 +1,8 @@
 #pragma once
 #include "IEnemy.h"
 #include "HPGauge.h"
+#include "IBossCutscene.h"
+#include <memory>
 enum class Attacks {
 	kAttack1,
 	kAttack2,
@@ -9,6 +11,15 @@ enum class Attacks {
 };
 
 class IBoss :public IEnemy{
+public:
+	/// <summary>
+	/// このボス専用の登場カットシーンを作る.
+	/// ボスごとに IBossCutscene を継承したクラスを返す. nullptr ならカットシーン無し.
+	/// </summary>
+	virtual std::unique_ptr<IBossCutscene> CreateCutscene() { return nullptr; };
+
+	// カットシーンからボスを動かすための Transform.
+	Transform* GetTransformPointer() { return &transform_; };
 protected:
 	void TemplateBossInitialize();
 	

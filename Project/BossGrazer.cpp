@@ -1,5 +1,6 @@
 #include "BossGrazer.h"
 #include "ProjectileManager.h"
+#include "BossGrazerCutscene.h"
 void (BossGrazer::* BossGrazer::pInitializeFunc[])() = {
 		&BossGrazer::RushInitialize,
 		&BossGrazer::RotateInitialize,
@@ -31,8 +32,8 @@ void BossGrazer::Update() {
 	}
 
 	if (WaitTimerFinish()) {
-		attackRequest_ = Attacks::kAttack2;
-		//RandomAttackSelect(2);
+		//attackRequest_ = Attacks::kAttack2;
+		RandomAttackSelect(2);
 	}
 
 	AttackInitialize();
@@ -44,6 +45,10 @@ void BossGrazer::Update() {
 void BossGrazer::Draw() {
 	Renderer::GetInstance()->DrawModel(transform_, "drill_ghost", { 1.0f, 0.5f, 0.5f, 1.0f }, false);
 	hpGauge_->Draw();
+}
+
+std::unique_ptr<IBossCutscene> BossGrazer::CreateCutscene() {
+	return std::make_unique<BossGrazerCutscene>();
 }
 
 void BossGrazer::RushInitialize() {
@@ -94,16 +99,14 @@ void BossGrazer::RushUpdate() {
 void BossGrazer::RotateInitialize() {
 	kMaxAttackTimer = 1.0f;
 	rotateTransform_.Initialize();
-	rotateBulletTransform_ = transform_;
-	rotateBulletTransform_.SetParent(&rotateTransform_);
 }
 
 void BossGrazer::RotateUpdate() {
-	rotateTransform_.translate = transform_.GetWorldPosition();
 	switch (currentAttackPhase) {
 	case 0:
 		if (currentAttackTimer_ >= kMaxAttackTimer) {
-			rotateBulletTransform_ = transform_;
+			rotateTransform_.Initialize();
+			rotateBulletTransform_.Initialize();
 			rotateBulletTransform_.SetParent(&rotateTransform_);
 			ProjectileManager::GetInstance()->CreateDiffusionBullet(rotateBulletTransform_,{ 5.0f,0.0f,0.0f }, BulletType::kLoopBoss, kCollisionEnemyAttack, 10.0f, 0.5f,Radian(45.0f),8);
 			NextAttackPhase(1.0f);
@@ -115,9 +118,34 @@ void BossGrazer::RotateUpdate() {
 		transform_.translate = Easing(beforePos_,afterPos_,currentAttackTimer_,1.0f,EaseType::kEaseOut);
 		if (currentAttackTimer_ >= kMaxAttackTimer) {
 			NextAttackPhase(9.0f);
+			rotateAttackAcceleration_ = Vector3(beforePos_ - afterPos_).Normalize() * 1.0f;
 		}
 		break;
 	case 2:
+		if (velocity_.Length() > 12.0f) {
+			transform_.translate += velocity_ * DeltaTime::GetInstance()->GetGameTime();
+		} else {
+			velocity_ += rotateAttackAcceleration_;
+			transform_.translate += velocity_ * DeltaTime::GetInstance()->GetGameTime();
+		}
+
+		if (
+			(transform_.translate.x < fieldRange_.x * -0.5f) ||
+			(transform_.translate.x > fieldRange_.x * 0.5f)
+			) {
+			velocity_.x = velocity_.x * -1.0f;
+			rotateAttackAcceleration_.x = rotateAttackAcceleration_.x * -1.0f;
+		}
+
+		if (
+			(transform_.translate.z < fieldRange_.y * -0.5f) ||
+			(transform_.translate.z > fieldRange_.y * 0.5f)
+			) {
+			velocity_.z = velocity_.z * -1.0f;
+			rotateAttackAcceleration_.z = rotateAttackAcceleration_.z * -1.0f;
+		}
+
+
 		if (rotateYSpeed_ >= kRotateYMaxSpeed) {
 
 			rotateTransform_.rotate.y += kRotateYMaxSpeed * DeltaTime::GetInstance()->GetGameTime();
@@ -146,8 +174,10 @@ void BossGrazer::RotateUpdate() {
 	case 4:
 
 		if (currentAttackTimer_ >= kMaxAttackTimer) {
+			velocity_ = { 0.0f,0.0f,0.0f };
 			AttackFinished();
 		}
 		break;
 	}
+	rotateTransform_.translate = transform_.GetWorldPosition();
 }

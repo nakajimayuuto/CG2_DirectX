@@ -123,7 +123,7 @@ private:
 	std::string emitterName_ = "player_emitter";
 
 	static inline const float kBaseGrazeAria = 3.0f;
-	static inline const float kBaseMaxHP = 200.0f;
+	static inline const float kBaseMaxHP = 100.0f;
 
 	float currentSpeed_;
 

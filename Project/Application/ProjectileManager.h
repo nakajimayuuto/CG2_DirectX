@@ -5,24 +5,28 @@ enum class BulletType {
 	kNormal,
 	kExplode,
 	kLoopBoss,
+	kSpawner,
+	kAcceleration,
 
 };
 
-class Bullet :Collider{
+class Bullet :Collider {
 public:
-	void Initialize(const Transform& transform,const Vector3& velocity, BulletType type, CollisionAttributeName colliderName, float damage, float damageCoolTime);
+	void Initialize(const Transform& transform, const Vector3& velocity, BulletType type, CollisionAttributeName colliderName, float damage, float damageCoolTime);
 
 	void Update();
 
 	void Draw();
 
-	bool GetIsActive() { return isActive_; };
+	bool GetIsActive() { return isActive_; }
+	;
+	void SetIsActive(bool isActive) {isActive_ = isActive; };
 
 	BulletType GetType() { return type_; };
 
 	Transform GetTransform() { return transform_; };
 
-	void SetDiffusionAmount(uint32_t diffusionAmount) {diffusionAmount_ = diffusionAmount;};
+	void SetDiffusionAmount(uint32_t diffusionAmount) { diffusionAmount_ = diffusionAmount; };
 private:
 	void OnCollision([[maybe_unused]] Collider* other)override;
 
@@ -38,6 +42,12 @@ private:
 
 	void LoopBossInitialize();
 	void LoopBossUpdate();
+
+	void SpawnerInitialize();
+	void SpawnerUpdate();
+
+	void AccelerationInitialize();
+	void AccelerationUpdate();
 
 
 	void BounsInitialize();
@@ -56,7 +66,7 @@ private:
 	Model model_;
 	Vector3 velocity_;
 	BulletType type_;
-	
+
 	uint32_t diffusionAmount_;
 
 	Vector3 currentSize_;
@@ -88,7 +98,12 @@ private:
 	// LoopBullet
 	Transform rotateCenter_;
 
+	Vector3 acceleration_;
+	// 1秒あたりの加速量(以前の「毎フレーム+1」を60fps換算した値).
+	float kAccelerationPower_ = 60.0f;
 
+	float spawnTimer_;
+	float spawnTimeMax_ = 0.5f;
 
 	// BounsData
 	float kBounsE_ = 0.7f;
@@ -220,6 +235,8 @@ public:
 	void CreateBullet(const Transform& transform, const Vector3& velocity, BulletType type, CollisionAttributeName colliderName,float damage,float damageCoolTime);
 	void CreateBullet(const Transform& transform, const Vector3& velocity, BulletType type, CollisionAttributeName colliderName,float damage,float damageCoolTime,uint32_t diffusionAmount);
 
+	void SetFieldRange(const Vector2 fieldRange) { fieldRange_ = fieldRange; };
+
 	/// <summary>
 	///  Y軸基準で拡散するよ。別に他の軸ができないわけじゃないんですよ。ただ今回のゲームだとつかわないしいいかなって(震え).
 	/// </summary>
@@ -238,6 +255,7 @@ public:
 
 	void CreateTutorialObstacle(const Vector3& position, TutorialObstaclesType type);
 private:
+	Vector2 fieldRange_;
 	std::vector<std::unique_ptr<Bullet>> bullets;
 	std::vector<std::unique_ptr<Bullet>> pendingBullets_; // bulletsのUpdate中に生成された弾(ループ後にbulletsへ合流).
 	bool isUpdatingBullets_ = false;
@@ -246,5 +264,5 @@ private:
 	std::vector<std::unique_ptr<Explode>> explodes;
 	std::vector<std::unique_ptr<TutorialObstacles>> tutorials;
 	std::vector<std::string> lightNames_;
-	const uint32_t kBulletLightMax_ = 30;
+	const uint32_t kBulletLightMax_ = 60;
 };

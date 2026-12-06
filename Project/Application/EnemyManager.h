@@ -55,7 +55,8 @@ public:
 	void Draw();
 
 	void SpawnEnemy(const Vector3 position,EnemyType type);
-	void SpawnBoss(const Vector3 position,BossType type);
+	// 出現させたボスを返す(カットシーンで使う). ボスを作れなかった時は nullptr.
+	IBoss* SpawnBoss(const Vector3 position,BossType type);
 
 	void SpawnGold(const Vector3 position);
 

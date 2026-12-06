@@ -8,6 +8,8 @@ public:
 
 	void Draw() override;
 
+	std::unique_ptr<IBossCutscene> CreateCutscene() override;
+
 	void RushInitialize();
 	void RushUpdate();
 
@@ -30,6 +32,8 @@ private:
 	float rotateYSpeed_ = 0.0f;
 
 	Transform rotateBulletTransform_;
+
+	Vector3 rotateAttackAcceleration_;
 
 	Vector3 afterPos_;
 	Vector3 beforePos_;

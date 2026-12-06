@@ -2,6 +2,7 @@
 #include "GameCamera.h"
 #include "UpgradeManager.h"
 #include "ProjectileManager.h"
+#include <algorithm>
 void Player::Initialize() {
 	transform_.Initialize();
 	targetRotateY = 0.0f;
@@ -1073,7 +1074,14 @@ void Player::Draw() {
 
 
 	DrawCollider();
-	attackCollider_.DrawCollider();
+	Renderer::GetInstance()->SetLightingType(LightingType::kNone);
+	Renderer::GetInstance()->DrawRing(
+		Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { Radian(90.0f),0.0f,0.0f }, transform_.GetWorldPosition()),
+		attackCollider_.GetRadius(), attackCollider_.GetRadius() - 0.1f, "white_template", {0.3f,0.9f,1.0f,1.0f}
+	);
+	Renderer::GetInstance()->SetLightingType(LightingType::kHalfLambert);
+
+	//attackCollider_.DrawCollider();
 }
 
 void Player::RegisterGlobalVariables() {
@@ -1112,7 +1120,7 @@ void Player::OnCollision([[maybe_unused]] Collider* other) {
 	if (damageCoolTimer_ <= 0.0f) {
 		currentHP_ -= (other->GetDamage() * DifficultyManager::GetInstance()->GetDamageMagnification());
 
-		DeltaTime::GetInstance()->SetHitStop(other->GetDamage() * 0.01f);
+		DeltaTime::GetInstance()->SetHitStop(std::min(other->GetDamage() / maxHP_,0.5f));
 		//if (other->GetDamageCoolTime() == -1.0f) {
 		//	damageCoolTimer_ = 3.0f;
 		//} else {

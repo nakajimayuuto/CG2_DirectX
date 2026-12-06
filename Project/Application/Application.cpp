@@ -70,6 +70,7 @@ void Application::LoadDatas(){
 	//TextureManager::GetInstance()->RegisterTexture("halberd_soul", "Resource/Halberd/halberd_soul.png");
 
 	TextureManager::GetInstance()->RegisterTexture("effect_plane", "Resources/effects/effect_plane.png");
+	TextureManager::GetInstance()->RegisterTexture("ground_tex", "Resources/Ground/ground.png");
 	TextureManager::GetInstance()->RegisterTexture("effect_fire", "Resources/effects/effect_fire.png");
 	TextureManager::GetInstance()->RegisterTexture("effect_big_fire", "Resources/effects/effect_big_fire.png");
 	TextureManager::GetInstance()->RegisterTexture("effect_blue_fire", "Resources/effects/effect_blue_fire.png");

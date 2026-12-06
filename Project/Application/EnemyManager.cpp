@@ -102,31 +102,28 @@ void EnemyManager::SpawnEnemy(const Vector3 position, EnemyType type) {
 	enemies_.push_back(std::move(enemy));
 }
 
-void EnemyManager::SpawnBoss(const Vector3 position, BossType type) {
-	std::unique_ptr<IEnemy> enemy;
+IBoss* EnemyManager::SpawnBoss(const Vector3 position, BossType type) {
+	std::unique_ptr<IBoss> boss;
 	switch (type) {
 	case BossType::kGrazer:
-		enemy = std::make_unique<BossGrazer>();
-		enemy->Initialize();
-		if (targetTransform_) {
-			enemy->SetTargetTransform(targetTransform_);
-		}
-		enemy->SetPosition(position);
-		enemy->SetFieldRange(fieldRange_);
+		boss = std::make_unique<BossGrazer>();
 		break;
 	default:
-		enemy = std::make_unique<ShotEnemy>();
-		enemy->Initialize();
-		if (targetTransform_) {
-			enemy->SetTargetTransform(targetTransform_);
-		}
-		enemy->SetPosition(position);
-		enemy->SetFieldRange(fieldRange_);
-		break;
+		// 知らない種類の時は普通の敵を出す.
+		SpawnEnemy(position, EnemyType::kShotEnemy);
+		return nullptr;
 	}
 
+	boss->Initialize();
+	if (targetTransform_) {
+		boss->SetTargetTransform(targetTransform_);
+	}
+	boss->SetPosition(position);
+	boss->SetFieldRange(fieldRange_);
 
-	enemies_.push_back(std::move(enemy));
+	IBoss* result = boss.get();
+	enemies_.push_back(std::move(boss));
+	return result;
 }
 
 void EnemyManager::SpawnGold(const Vector3 position) {

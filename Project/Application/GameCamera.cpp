@@ -28,13 +28,19 @@ void GameCamera::Initialize() {
 	useFieldClamp_ = false;
 	fieldRange_ = {};
 	fieldGroundY_ = 0.0f;
+	fieldOverflowZ_ = 0.0f;
+
+	useOverride_ = false;
 }
 
 void GameCamera::Update() {
 	FollowedUpdate();
 
-
-	Camera::GetInstance()->SetTransform(transform_);
+	if (useOverride_) {
+		Camera::GetInstance()->SetTransform(overrideTransform_);
+	} else {
+		Camera::GetInstance()->SetTransform(transform_);
+	}
 }
 
 void GameCamera::Reset() {
@@ -154,13 +160,14 @@ void GameCamera::FieldRangeClamp() {
 		transform_.translate.x -= area.nearMaxX - halfField.x;
 	}
 
-	// 奥行き.
-	if (area.maxZ - area.minZ >= fieldRange_.y) {
+	// 奥行き. 上下の端では fieldOverflowZ_ の分だけフィールドの外を映す.
+	const float limitZ = halfField.y + fieldOverflowZ_;
+	if (area.maxZ - area.minZ >= limitZ * 2.0f) {
 		transform_.translate.z -= (area.minZ + area.maxZ) * 0.5f;
-	} else if (area.minZ < -halfField.y) {
-		transform_.translate.z += -halfField.y - area.minZ;
-	} else if (area.maxZ > halfField.y) {
-		transform_.translate.z -= area.maxZ - halfField.y;
+	} else if (area.minZ < -limitZ) {
+		transform_.translate.z += -limitZ - area.minZ;
+	} else if (area.maxZ > limitZ) {
+		transform_.translate.z -= area.maxZ - limitZ;
 	}
 }
 

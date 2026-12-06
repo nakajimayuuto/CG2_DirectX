@@ -33,12 +33,10 @@ void ProjectileManager::Update() {
 	for (auto& bullet : bullets) {
 		bullet->Update();
 #ifndef _DEBUG
-		if (bullet->GetType() == BulletType::kNormal) {
-			if (currentLightNum_ < kBulletLightMax_) {
-				LightManager::GetInstance()->SetLightPos(lightNames_[currentLightNum_], bullet->GetTransform().GetWorldPosition());
-				LightManager::GetInstance()->SetLightIsActive(lightNames_[currentLightNum_], true);
-				currentLightNum_++;
-			}
+		if (currentLightNum_ < kBulletLightMax_) {
+			LightManager::GetInstance()->SetLightPos(lightNames_[currentLightNum_], bullet->GetTransform().GetWorldPosition());
+			LightManager::GetInstance()->SetLightIsActive(lightNames_[currentLightNum_], true);
+			currentLightNum_++;
 		}
 #endif // _DEBUG
 	}
@@ -51,6 +49,15 @@ void ProjectileManager::Update() {
 	pendingBullets_.clear();
 
 	for (auto it = bullets.begin(); it != bullets.end(); ) {
+		if (
+			((*it)->GetTransform().GetWorldPosition().x < (fieldRange_.x * -0.5f) - 10.0f) ||
+			((*it)->GetTransform().GetWorldPosition().x > (fieldRange_.x * 0.5f) + 10.0f) ||
+			((*it)->GetTransform().GetWorldPosition().z < (fieldRange_.y * -0.5f) - 10.0f) ||
+			((*it)->GetTransform().GetWorldPosition().z > (fieldRange_.y * 0.5f) + 10.0f)
+			) {
+			(*it)->SetIsActive(false);
+		}
+
 		if (!(*it)->GetIsActive()) {
 			it = bullets.erase(it);
 		} else {
@@ -224,6 +231,8 @@ void (Bullet::* Bullet::pInitializeFunc[])() = {
 		&Bullet::NormalInitialize,
 		&Bullet::ExplodeInitialize,
 		&Bullet::LoopBossInitialize,
+		&Bullet::SpawnerInitialize,
+		&Bullet::AccelerationInitialize,
 };
 
 void (Bullet::* Bullet::pUpdateFunc[])() = {
@@ -231,9 +240,16 @@ void (Bullet::* Bullet::pUpdateFunc[])() = {
 		&Bullet::NormalUpdate,
 		&Bullet::ExplodeUpdate,
 		&Bullet::LoopBossUpdate,
+		&Bullet::SpawnerUpdate,
+		&Bullet::AccelerationUpdate,
 };
 
 void Bullet::Initialize(const Transform& transform, const Vector3& velocity, BulletType type, CollisionAttributeName colliderName, float damage, float damageCoolTime) {
+	// BulletTypeを増やしたのに関数テーブルへの追加を忘れると、範囲外の関数を呼んで落ちるのでコンパイル時に検出する.
+	constexpr size_t kBulletTypeCount = static_cast<size_t>(BulletType::kAcceleration) + 1;
+	static_assert(sizeof(pInitializeFunc) / sizeof(pInitializeFunc[0]) == kBulletTypeCount, "pInitializeFunc と BulletType の数が一致していません");
+	static_assert(sizeof(pUpdateFunc) / sizeof(pUpdateFunc[0]) == kBulletTypeCount, "pUpdateFunc と BulletType の数が一致していません");
+
 	colliderName;
 	//sourceTransform_ = &transform;
 	transform_.scale = transform.scale;
@@ -320,9 +336,15 @@ void Bullet::OnCollision(Collider* other) {
 		isActive_ = false;
 		exp += static_cast<uint32_t>(damage_ * 5.0f);
 		other->SetDamageType(exp);
+		for (uint32_t i = 0; i < 15; i++) {
+			ParticleManager::GetInstance()->SpawnParticles("exp_cross", transform_.GetWorldPosition());
+		}
 	} else {
 		exp += static_cast<uint32_t>(damage_);
 		other->SetDamageType(exp);
+		for (uint32_t i = 0; i < 3; i++) {
+			ParticleManager::GetInstance()->SpawnParticles("exp_cross", transform_.GetWorldPosition());
+		}
 	}
 }
 
@@ -355,9 +377,9 @@ void Bullet::NormalUpdate() {
 	}
 
 	if (lifeTimer_ >= lifeTimeMax_ - 1.0f) {
-		transform_.scale = Easing(currentSize_, {0.0f,0.0f,0.0f},lifeTimer_ - (lifeTimeMax_ - 1.0f),1.0f,EaseType::kEaseIn);
+		transform_.scale = Easing(currentSize_, { 0.0f,0.0f,0.0f }, lifeTimer_ - (lifeTimeMax_ - 1.0f), 1.0f, EaseType::kEaseIn);
 	}
-	
+
 	if (type_ == BulletType::kPlayer) {
 		damage_ = baseDamage_ * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerDamageScale);
 	} else {
@@ -373,7 +395,7 @@ void Bullet::NormalUpdate() {
 	emitter_->Update();
 }
 
-void Bullet::ExplodeInitialize(){
+void Bullet::ExplodeInitialize() {
 	emitter_ = std::make_unique<Emitter>();
 	emitter_->Initialize(transform_, 1, 0.1f);
 	emitter_->SetParticle(ParticleManager::GetInstance()->GetParticles("cross"));
@@ -387,7 +409,11 @@ void Bullet::ExplodeInitialize(){
 	velocity_ = { 10.0f,0.0f,0.0f };
 }
 
-void Bullet::ExplodeUpdate(){
+void Bullet::ExplodeUpdate() {
+	if (!isColliderActive_) {
+		isActive_ = false;
+	}
+
 	if (lifeTimer_ >= lifeTimeMax_) {
 		//ProjectileManager::GetInstance()->CreateDiffusionBullet(
 		//	Transform::GetInitialValue(
@@ -401,17 +427,17 @@ void Bullet::ExplodeUpdate(){
 
 		ProjectileManager::GetInstance()->CreateDiffusionBullet(
 			Transform::GetInitialValue(
-				{ 1.0f,1.0f,1.0f }, {0.0f,0.0f,0.0f},transform_.GetWorldPosition()
-			), velocity_ * 3.0f, BulletType::kNormal, kCollisionEnemyAttack, 100.0f, 0.5f, Radian(11.25f), 32);
-		
+				{ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, transform_.GetWorldPosition()
+			), Vector3(targetPos_ - startPos_).Normalize() * 15.0f, BulletType::kNormal, kCollisionEnemyAttack, 100.0f, 0.5f, Radian(11.25f), 32);
+
 		isActive_ = false;
-	} else if(lifeTimer_ <= 1.0f){
-		transform_.translate = Easing(startPos_,targetPos_,lifeTimer_,1.0f,EaseType::kEaseOut);
-		transform_.scale = Easing({ 0.0f,0.0f,0.0f }, {3.0f,3.0f,3.0f},lifeTimer_,0.5f,EaseType::kEaseOut);
+	} else if (lifeTimer_ <= 1.0f) {
+		transform_.translate = Easing(startPos_, targetPos_, lifeTimer_, 1.0f, EaseType::kEaseOut);
+		transform_.scale = Easing({ 0.0f,0.0f,0.0f }, { 3.0f,3.0f,3.0f }, lifeTimer_, 0.5f, EaseType::kEaseOut);
 	}
 }
 
-void Bullet::LoopBossInitialize(){
+void Bullet::LoopBossInitialize() {
 	//transform_.Initialize();
 	//rotateCenter_.Initialize();
 	//rotateCenter_.SetParent(sourceTransform_);
@@ -429,22 +455,16 @@ void Bullet::LoopBossInitialize(){
 	velocity_ = { 10.0f,0.0f,0.0f };
 }
 
-void Bullet::LoopBossUpdate(){
-	if (lifeTimer_ >= lifeTimeMax_) {
-		//ProjectileManager::GetInstance()->CreateDiffusionBullet(
-		//	Transform::GetInitialValue(
-		//		{ 1.0f,1.0f,1.0f }, {0.0f,0.0f,0.0f},transform_.GetWorldPosition()
-		//	), velocity_, BulletType::kNormal, kCollisionEnemyAttack, 100.0f, 0.5f, Radian(11.25f), 32);
-		//
-		//ProjectileManager::GetInstance()->CreateDiffusionBullet(
-		//	Transform::GetInitialValue(
-		//		{ 1.0f,1.0f,1.0f }, {0.0f,0.0f,0.0f},transform_.GetWorldPosition()
-		//	), velocity_ * 2.0f, BulletType::kNormal, kCollisionEnemyAttack, 100.0f, 0.5f, Radian(11.25f), 32);
+void Bullet::LoopBossUpdate() {
+	if (!isColliderActive_) {
+		isActive_ = false;
+	}
 
+	if (lifeTimer_ >= lifeTimeMax_) {
 		ProjectileManager::GetInstance()->CreateBullet(
 			Transform::GetInitialValue(
 				{ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, transform_.GetWorldPosition()),
-			Vector3(targetPos_ - startPos_).Normalize() * 3.0f, BulletType::kNormal, kCollisionEnemyAttack, 10.0f, 0.5f);
+			(transform_.GetWorldPosition() - sourceTransform_->GetWorldPosition()).Normalize() * 10.0f, BulletType::kSpawner, kCollisionEnemyAttack, 10.0f, 0.5f);
 
 		isActive_ = false;
 	} else if (lifeTimer_ <= 1.0f) {
@@ -452,6 +472,73 @@ void Bullet::LoopBossUpdate(){
 		transform_.scale = Easing({ 0.0f,0.0f,0.0f }, { 3.0f,3.0f,3.0f }, lifeTimer_, 0.5f, EaseType::kEaseOut);
 	}
 
+}
+
+void Bullet::SpawnerInitialize() {
+	emitter_ = std::make_unique<Emitter>();
+	emitter_->Initialize(transform_, 1, 0.1f);
+	emitter_->SetParticle(ParticleManager::GetInstance()->GetParticles("cross"));
+	maxHP_ = 150.0f;
+	currentHP_ = maxHP_;
+	lifeTimeMax_ = 11.0f;
+	damageCoolTimeMax_ = 0.5f;
+	baseDamage_ = damage_;
+	spawnTimer_ = 0.0f;
+}
+
+void Bullet::SpawnerUpdate() {
+	if (!isColliderActive_) {
+		isActive_ = false;
+	}
+	transform_.translate += velocity_ * DeltaTime::GetInstance()->GetGameTime();
+
+	spawnTimer_ += DeltaTime::GetInstance()->GetGameTime();
+	if (spawnTimer_ >= spawnTimeMax_) {
+		spawnTimer_ -= spawnTimeMax_;
+		// 床(XZ平面)上での進行方向から左右90度の向きに弾を出す.
+		Vector3 forward = velocity_.Normalize();
+		float forwardRadian = VectorToRadian({ forward.x, forward.z });
+		Vector2 dir = RadianToVector(forwardRadian + Radian(90.0f));
+		ProjectileManager::GetInstance()->CreateBullet(transform_,
+			Vector3(dir.x, 0.0f, dir.y).Normalize(),
+			BulletType::kAcceleration, kCollisionEnemyAttack, 10.0f, 0.5f);
+		dir = RadianToVector(forwardRadian - Radian(90.0f));
+		ProjectileManager::GetInstance()->CreateBullet(transform_,
+			Vector3(dir.x, 0.0f, dir.y).Normalize(),
+			BulletType::kAcceleration, kCollisionEnemyAttack, 10.0f, 0.5f);
+	}
+
+	modelTransform_.rotate.x += kModelRotateSpeed * DeltaTime::GetInstance()->GetGameTime();
+	modelTransform_.rotate.y += kModelRotateSpeed * DeltaTime::GetInstance()->GetGameTime();
+	emitter_->SetTransform(transform_);
+	emitter_->Update();
+}
+
+void Bullet::AccelerationInitialize() {
+	acceleration_ = velocity_.Normalize() * 0.05f;
+	velocity_ = { 0.0f,0.0f,0.0f };
+	emitter_ = std::make_unique<Emitter>();
+	emitter_->Initialize(transform_, 1, 0.1f);
+	emitter_->SetParticle(ParticleManager::GetInstance()->GetParticles("cross"));
+	maxHP_ = 50.0f;
+	currentHP_ = maxHP_;
+	lifeTimeMax_ = 11.0f;
+	damageCoolTimeMax_ = 0.5f;
+	baseDamage_ = damage_;
+}
+
+void Bullet::AccelerationUpdate() {
+	if (!isColliderActive_) {
+		isActive_ = false;
+	}
+
+	velocity_ += acceleration_ * kAccelerationPower_ * DeltaTime::GetInstance()->GetGameTime();
+
+	transform_.translate += velocity_ * DeltaTime::GetInstance()->GetGameTime();
+	modelTransform_.rotate.x += kModelRotateSpeed * DeltaTime::GetInstance()->GetGameTime();
+	modelTransform_.rotate.y += kModelRotateSpeed * DeltaTime::GetInstance()->GetGameTime();
+	emitter_->SetTransform(transform_);
+	emitter_->Update();
 }
 
 void Bullet::BounsInitialize() {
