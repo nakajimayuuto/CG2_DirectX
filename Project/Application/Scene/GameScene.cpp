@@ -287,7 +287,11 @@ void GameScene::Draw() {
 	ProjectileManager::GetInstance()->Draw();
 
 	player_->InspectorUpdate();
-	player_->Draw();
+	// 撃破演出(暗転しきってから)とゲームクリア表示中はプレイヤーを描画しない.
+	const bool isHidePlayer = bossDefeatPhase_ != BossDefeatPhase::kNone && bossDefeatPhase_ != BossDefeatPhase::kFadeOut;
+	if (!isHidePlayer) {
+		player_->Draw();
+	}
 
 	TutorialDraw();
 
@@ -648,7 +652,13 @@ void GameScene::DrawLetterbox() {
 }
 
 void GameScene::SpawnBossAndSetupCutscene() {
-	IBoss* boss = EnemyManager::GetInstance()->SpawnBoss({ 0.0f,0.0f,0.0f }, pendingBossType_);
+	// 演出が始まる前に、プレイヤーを決まった位置へ移動させ、残っている弾と敵を消す.
+	// (ボスを出す前に消すので、ボスは消えない. 高さはプレイヤーの通常の高さになる)
+	player_->SetStartPosition(kBossIntroPlayerPosition);
+	ProjectileManager::GetInstance()->ClearAll();
+	EnemyManager::GetInstance()->ClearAllEnemies();
+
+	IBoss* boss = EnemyManager::GetInstance()->SpawnBoss(kStageCenter, pendingBossType_);
 	introBoss_ = boss;
 	if (!boss) {
 		return;
@@ -657,6 +667,8 @@ void GameScene::SpawnBossAndSetupCutscene() {
 	// ボスごとの専用カットシーンを作ってもらう(Start で最初のキーの状態になる).
 	bossCutscene_ = boss->CreateCutscene();
 	if (bossCutscene_) {
+		// 追従カメラへ戻る間に、ボスの向きを正面({0,0,0})へなめらかに戻す.
+		bossCutscene_->SetReturnBossRotate({ 0.0f,0.0f,0.0f });
 		bossCutscene_->Start(boss->GetTransformPointer());
 	}
 }
@@ -701,6 +713,8 @@ void GameScene::BossDefeatUpdate() {
 
 			IBoss* boss = enemyManager->GetDefeatedBoss();
 			if (boss) {
+				// 撃破演出はステージの中心で行う.
+				boss->GetTransformPointer()->translate = kStageCenter;
 				bossDefeatCutscene_ = boss->CreateDefeatCutscene();
 				if (bossDefeatCutscene_) {
 					bossDefeatCutscene_->Start(boss->GetTransformPointer());
@@ -731,7 +745,7 @@ void GameScene::BossDefeatUpdate() {
 
 		if (!bossDefeatCutscene_ || bossDefeatCutscene_->GetIsFinished()) {
 			// 演出が終わったらボスを消して、ゲームクリアを出す.
-			gameCamera->ClearOverrideTransform();
+			// カメラは追従に戻さず、カットシーンの最後の位置のままにする(override はシーンの Initialize で解除される).
 			bossDefeatCutscene_.reset();
 			enemyManager->ClearDefeatedBoss();
 			gameClearMenu_->ShowMenu(bossBattleTime_);

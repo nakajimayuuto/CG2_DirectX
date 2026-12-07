@@ -130,6 +130,10 @@ private:
 	// 暗転・明転にかける時間.
 	static inline float kBossIntroFadeOutTime = 0.6f;
 	static inline float kBossIntroFadeInTime = 0.6f;
+	// ボス登場演出の前にプレイヤーを移動させる位置.
+	static inline const Vector3 kBossIntroPlayerPosition = { 0.0f,0.0f,5.0f };
+	// ステージの中心(ボスの出現位置. 撃破演出もここで行う).
+	static inline const Vector3 kStageCenter = { 0.0f,0.0f,0.0f };
 private:
 	// プレイヤーの移動できる範囲(原点中心. x = 横幅, y = 奥行き(Z)).
 	Vector2 fieldRange_;

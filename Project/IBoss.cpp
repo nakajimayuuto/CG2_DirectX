@@ -28,7 +28,8 @@ void IBoss::TemplateBossInitialize(){
 	// UIは登場演出が終わるまで隠しておく(GameSceneがShowUIを呼ぶ).
 	uiState_ = UIState::kHidden;
 	uiAppearTimer_ = 0.0f;
-	transform_.scale = { 3.0f,3.0f,3.0f };
+	transform_.scale = { 1.0f,1.0f,1.0f };
+	colliderRadius_ = 3.0f;
 	preAttack_ = std::nullopt;
 	attackRequest_ = std::nullopt;
 

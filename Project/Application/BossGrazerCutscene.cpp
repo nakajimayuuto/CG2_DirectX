@@ -8,6 +8,7 @@ void BossGrazerCutscene::SetupKeys() {
 	// Blender で作ったカメラとボスの動きを読み込む.
 	GltfCutsceneDesc desc;
 	desc.sampleRate = 60.0f;
+	desc.useBossScale = false;
 	useGltf_ = AddKeysFromGltf(kGltfPath, desc);
 	if (useGltf_) {
 		// glTF の原点をゲームの z = 11 に置く.

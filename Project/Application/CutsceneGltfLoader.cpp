@@ -292,7 +292,9 @@ bool CutsceneGltfLoader::Load(const std::string& filePath, const GltfCutsceneDes
 			sample.boss.Initialize();
 			sample.boss.translate = ToVector3(RotateY(ToEngine(position), rootY));
 			sample.boss.rotate = RowsToEuler(RotateY(axisX, rootY), RotateY(axisY, rootY), RotateY(axisZ, rootY));
-			sample.boss.scale = desc.useBossScale ? Vector3{ scale.x, scale.y, scale.z } : bossBaseScale;
+			sample.boss.scale = desc.useBossScale
+				? Vector3{ scale.x * desc.bossScaleMultiplier.x, scale.y * desc.bossScaleMultiplier.y, scale.z * desc.bossScaleMultiplier.z }
+				: bossBaseScale;
 		}
 
 		// 角度が ±π をまたいで補間が1周しないようにする.

@@ -1,5 +1,6 @@
 #pragma once
 #include <vector>
+#include <optional>
 #include "Satlib.h"
 #include "CutsceneGltfLoader.h"
 
@@ -49,6 +50,9 @@ public:
 
 	bool GetIsFinished() const { return isFinished_; };
 
+	// 追従カメラへ戻る間に、ボスの回転をこの値へ補間するようにする.
+	void SetReturnBossRotate(const Vector3& rotate) { returnBossRotate_ = rotate; };
+
 	// 今フレームのカメラの Transform(ワールド).
 	const Transform& GetCameraTransform() const { return cameraTransform_; };
 protected:
@@ -93,6 +97,10 @@ protected:
 	float returnDuration_ = 1.0f;
 	// 追従カメラに戻る時の補間.
 	EaseType returnEase_ = EaseType::kEaseInOut;
+	// false の時は最後のキーで終わり、追従カメラへは戻らない(カメラは最後のキーのまま).
+	bool returnToFollowCamera_ = true;
+	// 値がある時は、追従カメラへ戻る間にボスの回転もこの値へ補間する(終わった時にちょうどこの値になる).
+	std::optional<Vector3> returnBossRotate_;
 
 	// 動かしているボスの Transform.
 	Transform* bossTransform_ = nullptr;

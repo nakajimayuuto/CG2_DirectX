@@ -19,6 +19,9 @@ struct GltfCutsceneDesc {
 	float rootRotateY = std::numbers::pi_v<float>;
 	// true : ボスの大きさも glTF の値を使う. false : ボスの元の大きさのまま.
 	bool useBossScale = true;
+	// useBossScale が true の時、glTF のボスの大きさに掛ける倍率.
+	// 例 : Blender で通常時を {3,3,3} にしていて、ゲームでは {1,1,1} にしたい時は 1/3 にする.
+	Vector3 bossScaleMultiplier = { 1.0f,1.0f,1.0f };
 };
 
 /// <summary>

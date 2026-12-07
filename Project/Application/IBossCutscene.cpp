@@ -58,15 +58,28 @@ void IBossCutscene::Update(const Transform& followCameraTransform) {
 		const Key& last = keys_.back();
 		ApplyKey(last);
 
+		// 追従カメラへ戻らない時は、最後のキーのカメラのまま終わる.
+		if (!returnToFollowCamera_) {
+			isFinished_ = true;
+			return;
+		}
+
 		const float returnTimer = timer_ - keysDuration;
 		if (returnDuration_ <= 0.0f || returnTimer >= returnDuration_) {
 			cameraTransform_ = followCameraTransform;
+			if (returnBossRotate_) {
+				bossTransform_->rotate = *returnBossRotate_;
+			}
 			isFinished_ = true;
 			return;
 		}
 
 		const Transform from = ToWorldCamera(last.camera);
 		const float t = Easing(0.0f, 1.0f, returnTimer, returnDuration_, returnEase_);
+		// ボスの回転も戻り先へ近い方から回す.
+		if (returnBossRotate_) {
+			bossTransform_->rotate = LerpShortAngle(last.boss.rotate, *returnBossRotate_, t);
+		}
 		cameraTransform_.translate = Lerp(from.translate, followCameraTransform.translate, t);
 		cameraTransform_.rotate = LerpShortAngle(from.rotate, followCameraTransform.rotate, t);
 		cameraTransform_.scale = followCameraTransform.scale;

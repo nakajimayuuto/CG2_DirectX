@@ -152,8 +152,9 @@ private:
 	kAttack / kGraze.
 	=============================================================*/
 	// 敵の出現位置.
-	static inline const Vector3 kTargetEnemyPosition = { 0.0f,0.0f,7.0f };
-	static inline const Vector3 kGrazeEnemyPosition = { 0.0f,0.0f,8.0f };
+	// 上部のダイアログ(下端は地面上で z≒7 付近)に隠れないよう手前に置く.
+	static inline const Vector3 kTargetEnemyPosition = { 0.0f,0.0f,3.0f };
+	static inline const Vector3 kGrazeEnemyPosition = { 0.0f,0.0f,4.0f };
 
 	// kGraze開始時のレベルアップ回数(これより増えたらクリア).
 	uint32_t startLevelUpCount_ = 0;

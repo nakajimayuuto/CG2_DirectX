@@ -54,6 +54,7 @@ void Application::LoadDatas(){
 	TextureManager::GetInstance()->RegisterTexture("sky_box_test", "Resources/SkyBoxTest/rostock_laage_airport_4k.dds");
 
 	//ModelManager::GetInstance()->RegisterModel("boss", "Resource/boss", "boss_ghost.obj", false);
+	ModelManager::GetInstance()->RegisterModel("graizer", "Resources/Graizer", "boss_graizer.obj");
 	ModelManager::GetInstance()->RegisterModel("ground", "Resources/Ground", "ground.obj");
 	ModelManager::GetInstance()->RegisterModel("celling", "Resources/Ground", "celling.obj");
 	ModelManager::GetInstance()->RegisterModel("drill_ghost", "Resources/drill_ghost", "drill_ghost.obj", false);
