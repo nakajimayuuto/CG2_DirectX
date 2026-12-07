@@ -149,6 +149,7 @@ void Application::LoadDatas(){
 
 	TextureManager::GetInstance()->RegisterTexture("end_to_hamburger", "Resources/UI/end_to_hamburger.png");
 	TextureManager::GetInstance()->RegisterTexture("title", "Resources/UI/title.png");
+	TextureManager::GetInstance()->RegisterTexture("lock", "Resources/UI/lock.png");
 
 	ParticleManager::GetInstance()->CreateNewParticles("normal", TextureManager::GetInstance()->GetTextureInfo("effect_plane"), BillboardType::kAllAxis, Particles::Move::kNormal);
 	ParticleManager::GetInstance()->CreateNewParticles("fire", TextureManager::GetInstance()->GetTextureInfo("effect_fire"), BillboardType::kAllAxis, Particles::Move::kFire);

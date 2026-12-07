@@ -163,6 +163,12 @@ private:
 	void RollChoices();
 	// 購入した枠([row][column])をランダムな項目に置き換える.
 	void ReplaceChoice(size_t row, size_t column);
+	// ロックされていない枠をランダムな項目に選び直す(ゴールドを消費. 足りない/選び直す枠が無ければfalse).
+	bool Reroll();
+	// 現在のリロールに必要なゴールド.
+	int GetRerollCost() const { return kRerollBaseCost + kRerollCostPerCount * rerollCount_; };
+	// 枠([row][column])がロックされているか.
+	bool IsLocked(size_t row, size_t column) const;
 	// カーソルが項目のある位置を指すように直す.
 	void ClampCursor();
 	// 選択中の項目(無ければkCount).
@@ -176,6 +182,8 @@ private:
 	bool TriggerDecide() const;
 	bool PressDecide() const;
 	bool TriggerCancel() const;
+	bool TriggerLock() const;
+	bool TriggerReroll() const;
 
 private:
 	float currentPlayerHeal_;
@@ -190,6 +198,14 @@ private:
 
 	// 選択画面に並んでいる項目([段][列]、段 = 財貨のタイプ).
 	std::array<std::vector<UpgradeName>, kRowNum_> choices_{};
+	// 枠ごとのロック状態(choices_と同じ並び. ロック中の枠はリロールで変わらない).
+	std::array<std::vector<bool>, kRowNum_> locks_{};
+
+	// リロール(ゴールドを消費し、1回ごとに必要ゴールドが増える).
+	static inline const int kRerollBaseCost = 50;
+	static inline const int kRerollCostPerCount = 10;
+	int rerollCount_ = 0;
+
 	int cursorRow_ = 0;
 	int cursorColumn_ = 0;
 
@@ -234,4 +250,9 @@ private:
 	Vector4 selectColor_ = { 1.0f,1.0f,0.0f,1.0f }; // 選択中の文字の色(黄).
 	Vector4 normalColor_ = { 1.0f,1.0f,1.0f,1.0f }; // それ以外の文字の色(白).
 	Vector4 backgroundColor_ = { 0.0f,0.0f,0.0f,1.0f };
+	Vector4 lockedTextColor_ = { 0.33f,0.3f,0.3f,1.0f }; // ロック中の文字の色(灰).
+	Vector4 lockedFrameColor_ = { 0.3f,0.3f,0.3f,1.0f };   // ロック中の枠線の色(灰).
+	Vector4 lockedBackgroundColor_ = { 0.0f,0.0f,0.0f,1.0f }; // ロック中の背景の色(黒).
+	Vector2 lockIconSize_ = { 56.0f,56.0f };               // ロックアイコンの大きさ.
+	float lockIconBottomMargin_ = -16.0f;                   // 項目の下端からロックアイコンまでの余白.
 };

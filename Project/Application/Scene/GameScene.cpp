@@ -320,13 +320,6 @@ void GameScene::Draw() {
 
 	const bool isCutscene = bossIntroPhase_ != BossIntroPhase::kNone || bossDefeatPhase_ != BossDefeatPhase::kNone;
 
-	// 右下の操作説明(演出中・ショップを開いている間は出さない).
-	if (!isCutscene && !UpgradeManager::GetInstance()->GetIsActive() && !gameOverMenu_->GetIsActive()) {
-		ControlGuide::Draw();
-	}
-
-	UpgradeManager::GetInstance()->Draw();
-
 	// ボスが出るまでは強化の残り時間ゲージと、ボス出現までの残り時間を出す.
 	if (!isBossSpawn_) {
 		timerGauge_->Draw();
@@ -334,6 +327,13 @@ void GameScene::Draw() {
 	}
 
 	DrawStartBanner();
+
+	// 右下の操作説明(演出中・ショップを開いている間は出さない).
+	if (!isCutscene && !UpgradeManager::GetInstance()->GetIsActive() && !gameOverMenu_->GetIsActive()) {
+		ControlGuide::Draw();
+	}
+
+	UpgradeManager::GetInstance()->Draw();
 
 	fade_->Draw();
 	pauseMenu_->Draw();

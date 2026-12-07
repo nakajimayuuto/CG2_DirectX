@@ -80,6 +80,7 @@ public:
 	void SetTextVerticalAlign(TextVerticalAlign align) { textVerticalAlign_ = align; };
 	// 枠の色(テンプレートの明るい部分に掛ける色).
 	void SetFrameColor(const Vector4& color) { frameColor_ = color; };
+	const Vector4& GetFrameColor() const { return frameColor_; };
 	// 枠(角・辺)の拡大率. 1.0でテンプレート画像と同じ太さ.
 	void SetFrameScale(float scale) { frameScale_ = scale; };
 

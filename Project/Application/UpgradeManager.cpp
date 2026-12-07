@@ -113,6 +113,7 @@ void UpgradeManager::DataClear() {
 		data.level = 0;
 	}
 	golds_.fill(0);
+	rerollCount_ = 0;
 
 	// 並べる項目はゲーム開始時に一度だけ決める(以降は購入時にその枠だけ入れ替える).
 	RollChoices();
@@ -275,7 +276,87 @@ void UpgradeManager::RollChoices() {
 		if (choice.size() > static_cast<size_t>(kColumnNum_)) {
 			choice.resize(kColumnNum_);
 		}
+		// ゲーム開始時はロックなし.
+		locks_[row].assign(choice.size(), false);
 	}
+}
+
+bool UpgradeManager::IsLocked(size_t row, size_t column) const {
+	if (row >= kRowNum_ || column >= locks_[row].size()) {
+		return false;
+	}
+	return locks_[row][column];
+}
+
+bool UpgradeManager::Reroll() {
+	// 選び直す枠があるか(ロックされていない枠、または空いている枠).
+	bool hasRerollSlot = false;
+	for (size_t row = 0; row < kRowNum_; row++) {
+		if (choices_[row].size() < static_cast<size_t>(kColumnNum_)) {
+			hasRerollSlot = true;
+		}
+		for (size_t column = 0; column < choices_[row].size(); column++) {
+			if (!IsLocked(row, column)) {
+				hasRerollSlot = true;
+			}
+		}
+	}
+	if (!hasRerollSlot) {
+		return false;
+	}
+
+	// ゴールドを消費する.
+	const int cost = GetRerollCost();
+	int& gold = golds_[Index(GoldType::kGold)];
+	if (gold < cost) {
+		return false;
+	}
+	gold -= cost;
+	rerollCount_++;
+
+	for (size_t row = 0; row < kRowNum_; row++) {
+		const std::vector<UpgradeName> oldChoice = choices_[row];
+		const std::vector<bool> oldLock = locks_[row];
+
+		// 候補 : その財貨で強化でき、最大レベルでなく、ロック中の項目と重複しない項目.
+		std::vector<UpgradeName> candidates;
+		for (size_t i = 0; i < datas_.size(); i++) {
+			const UpgradeData& data = datas_[i];
+			if (!data.isCreated || Index(data.type) != row || data.level >= data.maxLevel) {
+				continue;
+			}
+			const UpgradeName upgrade = static_cast<UpgradeName>(i);
+			bool isLockedItem = false;
+			for (size_t c = 0; c < oldChoice.size(); c++) {
+				if (oldLock[c] && oldChoice[c] == upgrade) {
+					isLockedItem = true;
+					break;
+				}
+			}
+			if (!isLockedItem) {
+				candidates.push_back(upgrade);
+			}
+		}
+		std::shuffle(candidates.begin(), candidates.end(), randomEngine_);
+
+		// ロック中の枠はそのままの位置に残し、それ以外の枠を候補で埋める(候補が尽きたら枠を詰める).
+		std::vector<UpgradeName> newChoice;
+		std::vector<bool> newLock;
+		size_t candidateIndex = 0;
+		for (size_t column = 0; column < static_cast<size_t>(kColumnNum_); column++) {
+			if (column < oldChoice.size() && oldLock[column]) {
+				newChoice.push_back(oldChoice[column]);
+				newLock.push_back(true);
+			} else if (candidateIndex < candidates.size()) {
+				newChoice.push_back(candidates[candidateIndex++]);
+				newLock.push_back(false);
+			}
+		}
+		choices_[row] = std::move(newChoice);
+		locks_[row] = std::move(newLock);
+	}
+	ClampCursor();
+	return true;
 }
 
 void UpgradeManager::ReplaceChoice(size_t row, size_t column) {
@@ -307,11 +388,14 @@ void UpgradeManager::ReplaceChoice(size_t row, size_t column) {
 	if (candidates.empty()) {
 		// 置き換えられる項目が無ければ枠を消す.
 		choice.erase(choice.begin() + column);
+		locks_[row].erase(locks_[row].begin() + column);
 		ClampCursor();
 		return;
 	}
 	std::uniform_int_distribution<size_t> distribution(0, candidates.size() - 1);
 	choice[column] = candidates[distribution(randomEngine_)];
+	// 新しい項目はロックを外す.
+	locks_[row][column] = false;
 }
 
 void UpgradeManager::ClampCursor() {
@@ -369,6 +453,16 @@ bool UpgradeManager::PressDecide() const {
 bool UpgradeManager::TriggerCancel() const {
 	InputManager* input = InputManager::GetInstance();
 	return input->TriggerKey(DIK_ESCAPE) || input->TriggerPadButton(PadButtons::INPUT_B);
+}
+
+bool UpgradeManager::TriggerLock() const {
+	InputManager* input = InputManager::GetInstance();
+	return input->TriggerKey(DIK_Q) || input->TriggerPadButton(PadButtons::INPUT_X);
+}
+
+bool UpgradeManager::TriggerReroll() const {
+	InputManager* input = InputManager::GetInstance();
+	return input->TriggerKey(DIK_E) || input->TriggerPadButton(PadButtons::INPUT_R1);
 }
 
 UpgradeName UpgradeManager::GetSelected() const {
@@ -448,6 +542,17 @@ void UpgradeManager::Update() {
 			ReplaceChoice(static_cast<size_t>(cursorRow_), static_cast<size_t>(cursorColumn_));
 		}
 	}
+
+	// Q / X : 選択中の枠のロックを切り替える.
+	if (TriggerLock() && GetSelected() != UpgradeName::kCount) {
+		std::vector<bool>& lock = locks_[cursorRow_];
+		lock[cursorColumn_] = !lock[cursorColumn_];
+	}
+
+	// E / RB : ロックされていない枠を選び直す(ゴールドを消費).
+	if (TriggerReroll()) {
+		Reroll();
+	}
 }
 
 void UpgradeManager::Draw() {
@@ -488,8 +593,28 @@ void UpgradeManager::Draw() {
 			const std::string nextLevel = (data.level < data.maxLevel) ? std::format("次のLv {}", data.level + 1) : std::string("Lv MAX");
 			std::string text = GetName(upgrade) + "\n\n" + nextLevel + "\n" + (cost < 0 ? std::string("MAX") : std::to_string(cost) + (data.type == GoldType::kGold ? std::string(" G") : std::string(" LVP")));
 
-			const Vector4& textColor = (upgrade == selected) ? selectColor_ : normalColor_;
-			dialog->DrawDialogBox(position, cellSize_, text, kYBlank, textColor, backgroundColor_);
+			// ロック中は文字と枠線を灰色、背景は黒(選択中はカーソルが分かるように文字だけ黄色のまま).
+			const bool isLocked = IsLocked(row, column);
+			const Vector4& textColor = (upgrade == selected) ? selectColor_ : (isLocked ? lockedTextColor_ : normalColor_);
+			if (isLocked) {
+				const Vector4 defaultFrameColor = dialog->GetFrameColor();
+				dialog->SetFrameColor(lockedFrameColor_);
+				dialog->DrawDialogBox(position, cellSize_, text, kYBlank, textColor, lockedBackgroundColor_);
+				dialog->SetFrameColor(defaultFrameColor);
+			} else {
+				dialog->DrawDialogBox(position, cellSize_, text, kYBlank, textColor, backgroundColor_);
+			}
+
+			// ロックアイコン(項目の中央下).
+			if (isLocked) {
+				const Vector3 iconCenter = {
+					position.x + cellSize_.x * 0.5f,
+					position.y + cellSize_.y - lockIconBottomMargin_ - lockIconSize_.y * 0.5f,
+					0.0f };
+				Renderer::GetInstance()->DrawSprite(
+					Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, iconCenter),
+					lockIconSize_, "lock", lockedFrameColor_);
+			}
 		}
 	}
 
@@ -534,11 +659,16 @@ void UpgradeManager::Draw() {
 		GetGoldName(GoldType::kGold), GetGold(GoldType::kGold),
 		GetGoldName(GoldType::kXP), GetGold(GoldType::kXP)), fontSize_, kYBlank, normalColor_);
 
+	// リロールに必要なゴールド(足りない時は灰色).
+	const int rerollCost = GetRerollCost();
+	drawParagraph(std::format("リロール {} G", rerollCost), fontSize_, kYBlank,
+		(GetGold(GoldType::kGold) >= rerollCost) ? normalColor_ : lockedTextColor_);
+
 	// ショップの操作説明(説明の欄の一番下).
 	const bool isPad = InputManager::GetInstance()->IsGamePadConnect();
 	const std::string shopGuide = isPad ?
-		std::string("選択 : 十字キー / Lスティック\n購入 : A    閉じる : B") :
-		std::string("選択 : WASD / 矢印キー\n購入 : Space    閉じる : Esc");
+		std::string("選択 : 十字キー / Lスティック\n購入 : A    閉じる : B\nロック : X    リロール : RB") :
+		std::string("選択 : WASD / 矢印キー\n購入 : Space    閉じる : Esc\nロック : Q    リロール : E");
 	font->DrawString(fontName, shopGuide,
 		{ descriptionPosition.x + padding.x, descriptionPosition.y + descriptionSize.y - padding.y },
 		shopGuideFontSize_, 6.0f, { 1.0f,1.0f,0.6f,1.0f }, TextAlign::kLeft, TextVerticalAlign::kBottom);
