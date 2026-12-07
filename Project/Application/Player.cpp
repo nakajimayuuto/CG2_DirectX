@@ -369,8 +369,8 @@ void Player::BehaviorRootUpdate() {
 		currentEXP_ += static_cast<float>(attackCollider_.GetDamageType());
 		if (UpgradeManager::GetInstance()->GetLevel(UpgradeName::kGrazeHeal) != 0) {
 			currentHP_ += static_cast<float>(attackCollider_.GetDamageType())
-				* 0.1f
-				* UpgradeManager::GetInstance()->GetRate(UpgradeName::kHealIncreesed);
+				* kGrazeHealPercent;
+				//* UpgradeManager::GetInstance()->GetRate(UpgradeName::kHealIncreesed);
 		}
 		attackCollider_.SetDamageType(0);
 	}
@@ -417,7 +417,7 @@ void Player::BehaviorRootUpdate() {
 	velocity_ = { 0.0f,0.0f,0.0f };
 	InputManager* input = InputManager::GetInstance();
 	float shotCoolTimeMax = kShotCoolTimeMax * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerRate);
-	uint32_t shotAmount = 1 + static_cast<uint32_t>(UpgradeManager::GetInstance()->GetLevel(UpgradeName::kPlayerBullets));
+	uint32_t shotAmount = 1 + static_cast<uint32_t>(UpgradeManager::GetInstance()->GetPercent(UpgradeName::kPlayerBullets));
 
 	if (DeltaTime::GetInstance()->GetGameTimeSpeed() != 0.0f) {
 		if (input->IsGamePadConnect()) {
@@ -1076,7 +1076,7 @@ void Player::Draw() {
 	DrawCollider();
 	Renderer::GetInstance()->SetLightingType(LightingType::kNone);
 	Renderer::GetInstance()->DrawRing(
-		Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { Radian(90.0f),0.0f,0.0f }, transform_.GetWorldPosition()),
+		Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { Radian(90.0f),0.0f,0.0f }, Vector3(transform_.GetWorldPosition().x,0.01f, transform_.GetWorldPosition().z)),
 		attackCollider_.GetRadius(), attackCollider_.GetRadius() - 0.1f, "white_template", {0.3f,0.9f,1.0f,1.0f}
 	);
 	Renderer::GetInstance()->SetLightingType(LightingType::kHalfLambert);

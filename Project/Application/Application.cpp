@@ -26,7 +26,7 @@ void Application::Update(){
 }
 
 void Application::Draw(){
-	Renderer::GetInstance()->DrawSkyBox("sky_box_test", {1.0f,1.0f,1.0f,1.0f});
+	//Renderer::GetInstance()->DrawSkyBox("sky_box_test", {1.0f,1.0f,1.0f,1.0f});
 
 	SceneManager::GetInstance()->Draw();
 

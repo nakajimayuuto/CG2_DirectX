@@ -24,7 +24,7 @@ enum class UpgradeName {
 	kPlayerMaxHP, // 最大体力,完.
 	kPlayerMoveSpeed, // 移動速度,完.
 	kHPAbsorption, // 敵撃破時にHPを回復,完.
-	kHealIncreesed, // 回復力上昇,完.
+	//kHealIncreesed, // 回復力上昇,完.
 	kGrazeAbsorption, // 敵にかすりでダメージを与えられる,完.
 	
 	// Gold ()
@@ -36,6 +36,8 @@ enum class UpgradeName {
 	kEnemyDamage, // 敵攻撃力,完.
 	kEnemyRadian, // 拡散時の角度,完.
 	kEnemyLevelUp, // ゴールド獲得効率上昇&&敵のHP上昇,完.
+	kEnemySpawnMax, // 敵の出現するまでの時間
+
 
 	kCount,
 };
@@ -69,6 +71,8 @@ public:
 		std::vector<int> costs;        // レベルごとの強化に必要な財貨(要素数 = maxLevel、[n]はレベルn→n+1).
 		// 強化幅を表示する時に数値の後ろにつける言葉(既定は"%"。例 : "発", "度", "秒").
 		std::string valueSuffix = "%";
+		// 説明の欄に上昇率(効果の数値)を表示するか.
+		bool isShowValue = true;
 		bool isCreated = false;
 	};
 
@@ -120,6 +124,13 @@ public:
 	/// </summary>
 	void SetValueSuffix(UpgradeName upgrade, const std::string& suffix);
 
+	/// <summary>
+	/// 説明の欄に上昇率(「効果 +10% -> +20%」の行)を表示するかを設定する(CreateDataの後で呼ぶ).
+	/// 既定は表示する. 数値に意味が無い項目(一度きりの能力など)はfalseにする.
+	/// </summary>
+	void SetIsShowValue(UpgradeName upgrade, bool isShow);
+	bool GetIsShowValue(UpgradeName upgrade) const { return GetData(upgrade).isShowValue; };
+
 	/*=============================================================
 	取得.
 	=============================================================*/
@@ -137,6 +148,13 @@ public:
 	float GetRate(UpgradeName upgrade) const { return 1.0f + GetPercent(upgrade) / 100.0f; };
 	// 次のレベルに上げるのに必要な財貨(最大レベルなら-1).
 	int GetCost(UpgradeName upgrade) const;
+	void SetUpgradeLevel(UpgradeName upgrade, uint32_t level) { datas_[Index(upgrade)].level = level; };
+
+	void SetLevel3() {
+		for (auto& data : datas_) {
+			data.level = 3;
+		}
+	};
 
 	/*=============================================================
 	財貨.

@@ -59,14 +59,14 @@ void UpgradeManager::Initialize() {
 		"プレイヤー\n移動速度上昇", "プレイヤーの移動速度が\n上昇する", GoldType::kXP, 5, 10.0f, 1, 0);
 	CreateData(UpgradeName::kHPAbsorption, "撃破回復",
 		"撃破回復", "敵を撃破したときに\n敵のHPの一定値を吸収し\n回復できる", GoldType::kXP, 5, 10.0f, 1, 0);
-	CreateData(UpgradeName::kHealIncreesed, "回復力\n上昇",
-		"回復力上昇", "全ての回復能力を\n上昇させる", GoldType::kXP, 5, 20.0f, 1, 0);
+	//CreateData(UpgradeName::kHealIncreesed, "回復力\n上昇",
+	//	"回復力上昇", "全ての回復能力を\n上昇させる", GoldType::kXP, 5, 20.0f, 1, 0);
 
 	//CreateData(UpgradeName::kGrazeAbsorption, "かすり吸収\n一度きり！", "かすりエリアに入った\n敵に対してもダメージを与える\nかすりエリアで撃破した敵からは\n経験値とゴールドどちらも\n手に入る", GoldType::kGold,1,0.0f,1000,0);
 	CreateData(UpgradeName::kGrazeAbsorption, "かすり吸収\n一度きり！",
 		"かすり吸収", "かすりエリアに入った\n敵に対しても\nダメージを与える\n撃破した敵からは\n経験値とゴールド\nどちらも手に入る", GoldType::kXP, 1, 0.0f, 3, 0);
 
-	CreateData(UpgradeName::kGrazeHeal, "かすり\n回復",
+	CreateData(UpgradeName::kGrazeHeal, "かすり回復\n一度きり！",
 		"かすり回復", "弾にかするたびに\n少量HPを回復する", GoldType::kGold, 1, 0.0f, 1000, 0);
 
 	CreateData(UpgradeName::kPlayerGrazeArea, "かすり\nエリア\n上昇",
@@ -85,11 +85,18 @@ void UpgradeManager::Initialize() {
 	//	"エネミーレベルアップ", "敵の基礎ステータスが\n上昇する\n強くなる代わりに\n貰えるゴールドも増える\n", GoldType::kGold,10,7.0f,100,100);
 	CreateData(UpgradeName::kEnemyLevelUp, "エネミー\n最大HP上昇",
 		"エネミー最大HP上昇", "敵の最大HPが\n上昇する代わりに\n貰えるゴールドも増える", GoldType::kGold,5,20.0f,100,100);
+	CreateData(UpgradeName::kEnemySpawnMax, "エネミー\n出現数上昇",
+		"エネミー出現数上昇", "敵の出現する\n量が増える", GoldType::kGold, { 1.0f,2.0f,3.0f,4.0f,6.0f }, { 100,100,100,100,100 });
 
 	// 強化幅を%ではなく「数値 + 言葉」で表示する項目.
 	SetValueSuffix(UpgradeName::kPlayerBullets, "発");
 	SetValueSuffix(UpgradeName::kEnemyBullets, "発");
+	SetValueSuffix(UpgradeName::kEnemySpawnMax, "体");
 	SetValueSuffix(UpgradeName::kEnemyRadian, "度");
+
+	// 上昇率を表示しない項目(数値を持たない一度きりの能力).
+	SetIsShowValue(UpgradeName::kGrazeAbsorption, false);
+	SetIsShowValue(UpgradeName::kGrazeHeal, false);
 
 
 
@@ -155,6 +162,7 @@ void UpgradeManager::CreateData(UpgradeName upgrade, const std::string& name, co
 	data.percents.insert(data.percents.end(), percents.begin(), percents.begin() + data.maxLevel);
 	data.costs.assign(costs.begin(), costs.begin() + data.maxLevel);
 	data.valueSuffix = "%";
+	data.isShowValue = true;
 
 	data.isCreated = true;
 }
@@ -162,6 +170,11 @@ void UpgradeManager::CreateData(UpgradeName upgrade, const std::string& name, co
 void UpgradeManager::SetValueSuffix(UpgradeName upgrade, const std::string& suffix) {
 	assert(upgrade != UpgradeName::kCount);
 	datas_[Index(upgrade)].valueSuffix = suffix;
+}
+
+void UpgradeManager::SetIsShowValue(UpgradeName upgrade, bool isShow) {
+	assert(upgrade != UpgradeName::kCount);
+	datas_[Index(upgrade)].isShowValue = isShow;
 }
 
 /*=============================================================
@@ -590,8 +603,12 @@ void UpgradeManager::Draw() {
 			const int cost = GetCost(upgrade);
 			const UpgradeData& data = GetData(upgrade);
 			// 次のレベル(最大レベルならMAX).
-			const std::string nextLevel = (data.level < data.maxLevel) ? std::format("次のLv {}", data.level + 1) : std::string("Lv MAX");
-			std::string text = GetName(upgrade) + "\n\n" + nextLevel + "\n" + (cost < 0 ? std::string("MAX") : std::to_string(cost) + (data.type == GoldType::kGold ? std::string(" G") : std::string(" LVP")));
+			std::string nextLevel = "";
+
+			if (data.isShowValue) {
+				nextLevel = (data.level < data.maxLevel) ? std::format("次のLv {}\n", data.level + 1) : std::string("Lv MAX\n");
+			}
+			std::string text = GetName(upgrade) + "\n\n" + nextLevel + (cost < 0 ? std::string("MAX") : std::to_string(cost) + (data.type == GoldType::kGold ? std::string(" G") : std::string(" LVP")));
 
 			// ロック中は文字と枠線を灰色、背景は黒(選択中はカーソルが分かるように文字だけ黄色のまま).
 			const bool isLocked = IsLocked(row, column);
@@ -643,10 +660,15 @@ void UpgradeManager::Draw() {
 		std::string header = data.descriptionName + "\n";
 		header += std::format("Lv {} / {}\n", data.level, data.maxLevel);
 		if (data.level < data.maxLevel) {
-			header += "効果 " + FormatValue(GetPercent(selected), data.valueSuffix) + " -> " + FormatValue(data.percents[data.level + 1], data.valueSuffix) + "\n";
+			// 上昇率(非表示の項目では出さない).
+			if (data.isShowValue) {
+				header += "効果 " + FormatValue(GetPercent(selected), data.valueSuffix) + " -> " + FormatValue(data.percents[data.level + 1], data.valueSuffix) + "\n";
+			}
 			header += std::format("必要 {} {}", GetGoldName(data.type), GetCost(selected));
-		} else {
+		} else if (data.isShowValue) {
 			header += "効果 " + FormatValue(GetPercent(selected), data.valueSuffix) + " (MAX)";
+		} else {
+			header += "(MAX)";
 		}
 		drawParagraph(header, fontSize_, kYBlank, normalColor_);
 

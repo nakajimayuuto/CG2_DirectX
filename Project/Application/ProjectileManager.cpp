@@ -1,5 +1,6 @@
 #include "ProjectileManager.h"
 #include "UpgradeManager.h"
+#include "EnemyManager.h"
 ProjectileManager* ProjectileManager::GetInstance() {
 	static ProjectileManager instance;
 	return &instance;
@@ -242,6 +243,7 @@ void ProjectileManager::CreateTutorialObstacle(const Vector3& position, Tutorial
 void (Bullet::* Bullet::pInitializeFunc[])() = {
 		&Bullet::PlayerInitialize,
 		&Bullet::NormalInitialize,
+		&Bullet::NormalInitialize,
 		&Bullet::ExplodeInitialize,
 		&Bullet::LoopBossInitialize,
 		&Bullet::SpawnerInitialize,
@@ -249,6 +251,7 @@ void (Bullet::* Bullet::pInitializeFunc[])() = {
 };
 
 void (Bullet::* Bullet::pUpdateFunc[])() = {
+		&Bullet::NormalUpdate,
 		&Bullet::NormalUpdate,
 		&Bullet::NormalUpdate,
 		&Bullet::ExplodeUpdate,
@@ -373,6 +376,31 @@ void Bullet::PlayerInitialize() {
 	baseDamage_ = damage_;
 }
 
+void Bullet::PlayerUpdate() {
+	if (!isColliderActive_) {
+		isActive_ = false;
+	}
+
+	if (lifeTimer_ >= lifeTimeMax_ - 1.0f) {
+		transform_.scale = Easing(currentSize_, { 0.0f,0.0f,0.0f }, lifeTimer_ - (lifeTimeMax_ - 1.0f), 1.0f, EaseType::kEaseIn);
+	}
+
+	damage_ = baseDamage_ * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerDamageScale);
+
+	size_t index = EnemyManager::GetInstance()->GetNearEnemyIndex(transform_.GetWorldPosition());
+
+	if (Vector3(transform_.GetWorldPosition() - EnemyManager::GetInstance()->GetEnemy(index)->GetWorldPosition()).Length()) {
+
+	}
+	velocity_ = velocity_.Normalize() * speed_;
+
+	transform_.translate += velocity_ * DeltaTime::GetInstance()->GetGameTime();
+	modelTransform_.rotate.x += kModelRotateSpeed * DeltaTime::GetInstance()->GetGameTime();
+	modelTransform_.rotate.y += kModelRotateSpeed * DeltaTime::GetInstance()->GetGameTime();
+	emitter_->SetTransform(transform_);
+	emitter_->Update();
+}
+
 void Bullet::NormalInitialize() {
 	emitter_ = std::make_unique<Emitter>();
 	emitter_->Initialize(transform_, 1, 0.1f);
@@ -393,12 +421,14 @@ void Bullet::NormalUpdate() {
 		transform_.scale = Easing(currentSize_, { 0.0f,0.0f,0.0f }, lifeTimer_ - (lifeTimeMax_ - 1.0f), 1.0f, EaseType::kEaseIn);
 	}
 
-	if (type_ == BulletType::kPlayer) {
-		damage_ = baseDamage_ * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerDamageScale);
+	if (type_ == BulletType::kNormalNoUpgrade) {
+		damage_ = baseDamage_;
+		speed_ = baseSpeed_;
 	} else {
 		damage_ = baseDamage_ * UpgradeManager::GetInstance()->GetRate(UpgradeName::kEnemyDamage);
 		speed_ = baseSpeed_ * UpgradeManager::GetInstance()->GetRate(UpgradeName::kEnemyBulletSpeedDown);
 	}
+
 	velocity_ = velocity_.Normalize() * speed_;
 
 	transform_.translate += velocity_ * DeltaTime::GetInstance()->GetGameTime();
@@ -441,7 +471,7 @@ void Bullet::ExplodeUpdate() {
 		ProjectileManager::GetInstance()->CreateDiffusionBullet(
 			Transform::GetInitialValue(
 				{ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, transform_.GetWorldPosition()
-			), Vector3(targetPos_ - startPos_).Normalize() * 15.0f, BulletType::kNormal, kCollisionEnemyAttack, 100.0f, 0.5f, Radian(11.25f), 32);
+			), Vector3(targetPos_ - startPos_).Normalize() * 15.0f, BulletType::kNormal, kCollisionEnemyAttack, 30.0f, 0.5f, Radian(11.25f), 32);
 
 		isActive_ = false;
 	} else if (lifeTimer_ <= 1.0f) {
@@ -514,11 +544,11 @@ void Bullet::SpawnerUpdate() {
 		Vector2 dir = RadianToVector(forwardRadian + Radian(90.0f));
 		ProjectileManager::GetInstance()->CreateBullet(transform_,
 			Vector3(dir.x, 0.0f, dir.y).Normalize(),
-			BulletType::kAcceleration, kCollisionEnemyAttack, 10.0f, 0.5f);
+			BulletType::kAcceleration, kCollisionEnemyAttack, 30.0f, 0.5f);
 		dir = RadianToVector(forwardRadian - Radian(90.0f));
 		ProjectileManager::GetInstance()->CreateBullet(transform_,
 			Vector3(dir.x, 0.0f, dir.y).Normalize(),
-			BulletType::kAcceleration, kCollisionEnemyAttack, 10.0f, 0.5f);
+			BulletType::kAcceleration, kCollisionEnemyAttack, 30.0f, 0.5f);
 	}
 
 	modelTransform_.rotate.x += kModelRotateSpeed * DeltaTime::GetInstance()->GetGameTime();

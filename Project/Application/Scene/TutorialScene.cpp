@@ -469,13 +469,13 @@ void TutorialScene::DrawStepUI() {
 
 	// 課題.
 	dialog->SetFontSize(titleFontSize_);
-	dialog->DrawDialogBox(titleBoxPosition_, titleBoxSize_, title, { 1.0f,1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f,0.8f });
+	dialog->DrawDialogBox(titleBoxPosition_, titleBoxSize_, title, { 1.0f,1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f,1.0f });
 
 	// 操作説明.
 	const std::string hint = GetStepHint(currentStep_);
 	if (!hint.empty()) {
 		dialog->SetFontSize(hintFontSize_);
-		dialog->DrawDialogBox(hintBoxPosition_, hintBoxSize_, hint, { 1.0f,1.0f,0.6f,1.0f }, { 0.0f,0.0f,0.0f,0.8f });
+		dialog->DrawDialogBox(hintBoxPosition_, hintBoxSize_, hint, { 1.0f,1.0f,0.6f,1.0f }, { 0.0f,0.0f,0.0f,1.0f });
 	}
 
 	// ここに各段階の解説文(ダイアログなど)の描画を追加できる.

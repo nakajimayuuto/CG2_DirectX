@@ -69,10 +69,10 @@ void BossGrazer::RushUpdate() {
 
 			Vector3 targetPos;
 			for (uint32_t i = 0; i < 3; i++) {
-				targetPos = Vector3(RadianToVector(radDir + (static_cast<float>(i) * bombRadian)).x, 0.0f, RadianToVector(radDir + (static_cast<float>(i) * bombRadian)).y) * bombLength_;
+				targetPos = Vector3(RadianToVector(radDir + (static_cast<float>(i) * bombRadian)).x, 0.0f, RadianToVector(radDir + (static_cast<float>(i) * bombRadian)).y).Normalize() * bombLength_;
 				ProjectileManager::GetInstance()->CreateBullet(
 					transform_,
-					targetPos, BulletType::kExplode, kCollisionEnemyAttack, 10.0f, 0.5f);
+					transform_.GetWorldPosition() +targetPos, BulletType::kExplode, kCollisionEnemyAttack, 10.0f, 0.5f);
 			}
 
 			NextAttackPhase(1.0f);

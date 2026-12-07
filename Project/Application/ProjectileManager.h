@@ -3,6 +3,7 @@
 enum class BulletType {
 	kPlayer,
 	kNormal,
+	kNormalNoUpgrade,
 	kExplode,
 	kLoopBoss,
 	kSpawner,
@@ -34,6 +35,8 @@ private:
 	static void (Bullet::* pUpdateFunc[])();
 
 	void PlayerInitialize();
+	void PlayerUpdate();
+
 	void NormalInitialize();
 	void NormalUpdate();
 

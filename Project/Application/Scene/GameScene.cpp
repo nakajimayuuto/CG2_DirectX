@@ -138,7 +138,7 @@ void GameScene::Update() {
 		UpgradeManager::GetInstance()->AddGold(GoldType::kXP, 5);
 	}
 	if (InputManager::GetInstance()->TriggerKey(DIK_F7)) {
-		EnemyManager::GetInstance()->SpawnEnemy({ 0.0f,0.0f,0.0f }, EnemyType::kShotEnemy);
+		UpgradeManager::GetInstance()->SetLevel3();
 	}
 	if (InputManager::GetInstance()->TriggerKey(DIK_F8) && bossIntroPhase_ == BossIntroPhase::kNone) {
 		StartBossBattle(BossType::kGrazer);

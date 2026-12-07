@@ -183,7 +183,7 @@ void EnemyManager::SpawnUpdate() {
 		float randomDir;
 		Vector3 spawnDir;
 		Vector3 newPos;
-		for (uint32_t i = 0; i < baseEnemySpawnAmount_; i++) {
+		for (uint32_t i = 0; i < baseEnemySpawnAmount_ + static_cast<uint32_t>(UpgradeManager::GetInstance()->GetPercent(UpgradeName::kEnemySpawnMax)); i++) {
 			while (true) {
 				randomDir = Radian(Random::GetInstance()->RandomFloat(0.0f, 359.0f));
 				spawnDir = { RadianToVector(randomDir).x,0.0f,RadianToVector(randomDir).y };
@@ -209,6 +209,22 @@ void EnemyManager::ClearAllEnemies() {
 	enemies_.clear();
 	golds_.clear();
 	DisableEnemyLights();
+}
+
+size_t EnemyManager::GetNearEnemyIndex(const Vector3 position) {
+	float minLength = 9999.0f;
+	size_t currentIndex = 0;
+	size_t resultIndex = 0;
+	for (auto& enemy : enemies_) {
+		float length = Vector3(enemy->GetWorldPosition() - position).Length();
+
+		if (length < minLength) {
+			minLength = length;
+			resultIndex = currentIndex;
+		}
+		currentIndex++;
+	}
+	return resultIndex;
 }
 
 void EnemyManager::DisableEnemyLights() {

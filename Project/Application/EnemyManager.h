@@ -75,6 +75,10 @@ public:
 
 	void SetFieldRange(const Vector2& fieldRange) { fieldRange_ = fieldRange; };
 
+	size_t GetNearEnemyIndex(const Vector3 position);
+
+	IEnemy* GetEnemy(size_t index) { return enemies_[index].get(); };
+
 	/*=============================================================
 	撃破されたボス.
 	HPが0になったボスはリストから外してここで預かる(撃破演出で描画・動かすため).

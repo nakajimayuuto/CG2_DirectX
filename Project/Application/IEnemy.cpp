@@ -52,8 +52,8 @@ void IEnemy::OnCollision(Collider* other) {
 		if (UpgradeManager::GetInstance()->GetLevel(UpgradeName::kHPAbsorption) != 0) {
 			UpgradeManager::GetInstance()->AddPlayerHeal(
 				(UpgradeManager::GetInstance()->GetRate(UpgradeName::kHPAbsorption) - 1.0f)
-				* maxHP_
-				* UpgradeManager::GetInstance()->GetRate(UpgradeName::kHealIncreesed));
+				* maxHP_);
+				//* UpgradeManager::GetInstance()->GetRate(UpgradeName::kHealIncreesed));
 		}
 	}
 }
