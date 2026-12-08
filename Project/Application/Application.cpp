@@ -53,8 +53,12 @@ void Application::LoadDatas(){
 	DialogBoxManager::GetInstance()->SetFont("main", 18.0f);
 	TextureManager::GetInstance()->RegisterTexture("sky_box_test", "Resources/SkyBoxTest/rostock_laage_airport_4k.dds");
 
+
+	ModelManager::GetInstance()->RegisterModel("grazer", "Resources/Grazer", "boss_grazer.obj");
+	ModelManager::GetInstance()->RegisterModel("graze_enemy", "Resources/graze_enemy", "graze_enemy.obj");
+	ModelManager::GetInstance()->RegisterModel("graze_player", "Resources/graze_player", "graze_player.obj");
+
 	//ModelManager::GetInstance()->RegisterModel("boss", "Resource/boss", "boss_ghost.obj", false);
-	ModelManager::GetInstance()->RegisterModel("graizer", "Resources/Graizer", "boss_graizer.obj");
 	ModelManager::GetInstance()->RegisterModel("ground", "Resources/Ground", "ground.obj");
 	ModelManager::GetInstance()->RegisterModel("celling", "Resources/Ground", "celling.obj");
 	ModelManager::GetInstance()->RegisterModel("drill_ghost", "Resources/drill_ghost", "drill_ghost.obj", false);

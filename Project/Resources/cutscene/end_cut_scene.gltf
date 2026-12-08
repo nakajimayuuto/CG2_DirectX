@@ -182,8 +182,8 @@
 	"images":[
 		{
 			"mimeType":"image/png",
-			"name":"graizer",
-			"uri":"graizer.png"
+			"name":"grazer",
+			"uri":"grazer.png"
 		}
 	],
 	"accessors":[

@@ -48,7 +48,7 @@ void BossGrazer::Update() {
 }
 
 void BossGrazer::Draw() {
-	Renderer::GetInstance()->DrawModel(transform_, "graizer", { 1.0f, 0.5f, 0.5f, 1.0f }, false);
+	Renderer::GetInstance()->DrawModel(transform_, "grazer", { 1.0f, 0.5f, 0.5f, 1.0f }, false);
 	DrawCollider();
 	DrawGauges();
 }

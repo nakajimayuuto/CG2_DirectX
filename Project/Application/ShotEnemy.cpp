@@ -22,5 +22,5 @@ void ShotEnemy::Update() {
 }
 
 void ShotEnemy::Draw() {
-	Renderer::GetInstance()->DrawModel(transform_, "drill_ghost", { 1.0f, 0.5f, 0.5f, 1.0f }, false);
+	Renderer::GetInstance()->DrawModel(transform_, "graze_enemy", { 1.0f, 0.5f, 0.5f, 1.0f }, false);
 }

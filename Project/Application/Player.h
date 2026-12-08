@@ -123,9 +123,15 @@ private:
 	std::string emitterName_ = "player_emitter";
 
 	static inline const float kBaseGrazeAria = 3.0f;
+	static inline const float kDamageCoolTime = 2.0f;
 	static inline const float kBaseMaxHP = 100.0f;
 
 	static inline const float kGrazeHealPercent = 0.1f;
+
+	float damageCoolTimeRadius_;
+	Vector4 damageCoolTimeColor_;
+	static inline const Vector3 kGrazeRingColor = { 0.3f,0.9f,1.0f};
+	static inline const Vector3 kGrazeDeactiveColor = {0.5f,0.5f,0.5f};
 
 	float currentSpeed_;
 

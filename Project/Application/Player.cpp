@@ -6,7 +6,7 @@
 void Player::Initialize() {
 	transform_.Initialize();
 	targetRotateY = 0.0f;
-	model_.Initialize(ModelManager::GetInstance()->GetModelInfo("drill_ghost"));
+	model_.Initialize(ModelManager::GetInstance()->GetModelInfo("graze_player"));
 	model_.SetBlendMode(BlendMode::kNormal);
 	transform_.translate = { 0.0f, kTranslateBlankY,-30.0f };
 
@@ -28,7 +28,6 @@ void Player::Initialize() {
 
 	// 後々削除
 	transformColliderOffset.Initialize();
-	transformColliderOffset.translate.y = kBodyBlankY;
 	transformColliderOffset.SetParent(&transform_);
 
 	transformModel.Initialize();
@@ -89,6 +88,7 @@ void Player::Initialize() {
 
 	InspectorNameAutoSet;
 
+	damageCoolTimeRadius_ = attackCollider_.GetRadius();
 
 	attackCollider_.SetParent(&transform_);
 	attackCollider_.SetRadius(kBaseGrazeAria);
@@ -293,10 +293,16 @@ void Player::Update() {
 	colliderColor_ = { 0.5f,0.5f,1.0f,1.0f };
 
 	if (damageCoolTimer_ > 0.0f) {
+		
 		damageCoolTimer_ -= DeltaTime::GetInstance()->GetGameTime();
+		damageCoolTimeRadius_ = Easing(attackCollider_.GetRadius(),0.0f,damageCoolTimer_,kDamageCoolTime,EaseType::kConstant);
+		damageCoolTimeColor_.SetColorWithoutAlpha(Easing(kGrazeRingColor,kGrazeDeactiveColor, damageCoolTimer_, kDamageCoolTime, EaseType::kEaseOut),1.0f);
 		if (damageCoolTimer_ <= 0.0f) {
 			damageCoolTimer_ = 0.0f;
 		}
+	} else {
+		damageCoolTimeColor_.SetColorWithoutAlpha(kGrazeRingColor,1.0f);
+		damageCoolTimeRadius_ = attackCollider_.GetRadius();
 	}
 
 	transform_.rotate.y = std::fmod(transform_.rotate.y, Radian(360.0f));
@@ -1050,7 +1056,7 @@ void Player::UpdateFloatingGimmick() {
 
 	floatingParameter = std::fmod(floatingParameter, 2.0f * std::numbers::pi_v<float>);
 
-	transformColliderOffset.translate.y = (std::sin(floatingParameter) * kFloatingAmplitude) + kBodyBlankY;
+	transformColliderOffset.translate.y = (std::sin(floatingParameter) * kFloatingAmplitude);
 }
 
 void Player::Draw() {
@@ -1068,16 +1074,18 @@ void Player::Draw() {
 		}
 	}
 
-	//particles_->Draw();
 	hpGauge_->Draw();
 	expGauge_->Draw();
-
 
 	DrawCollider();
 	Renderer::GetInstance()->SetLightingType(LightingType::kNone);
 	Renderer::GetInstance()->DrawRing(
 		Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { Radian(90.0f),0.0f,0.0f }, Vector3(transform_.GetWorldPosition().x,0.01f, transform_.GetWorldPosition().z)),
-		attackCollider_.GetRadius(), attackCollider_.GetRadius() - 0.1f, "white_template", {0.3f,0.9f,1.0f,1.0f}
+		attackCollider_.GetRadius(), attackCollider_.GetRadius() - 0.1f, "white_template", damageCoolTimeColor_
+	);
+	Renderer::GetInstance()->DrawRing(
+		Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { Radian(90.0f),0.0f,0.0f }, Vector3(transform_.GetWorldPosition().x,0.01f, transform_.GetWorldPosition().z)),
+		damageCoolTimeRadius_, damageCoolTimeRadius_ - 0.1f, "white_template", damageCoolTimeColor_
 	);
 	Renderer::GetInstance()->SetLightingType(LightingType::kHalfLambert);
 
@@ -1124,7 +1132,7 @@ void Player::OnCollision([[maybe_unused]] Collider* other) {
 		//if (other->GetDamageCoolTime() == -1.0f) {
 		//	damageCoolTimer_ = 3.0f;
 		//} else {
-		damageCoolTimer_ = 0.5f;//other->GetDamageCoolTime();
+		damageCoolTimer_ = kDamageCoolTime;//other->GetDamageCoolTime();
 		//}
 		SoundManager::GetInstance()->SoundPlay("snd_player_damage", 1.0f, 1.0f, kSoundEffect);
 		ParticleManager::GetInstance()->SpawnNumbers(other->GetDamage(), damageTransform, { 1.0f,0.5f,0.5f });

@@ -3,7 +3,7 @@
 
 /// <summary>
 /// BossGrazer の登場カットシーン.
-/// Blender で作った Resources/cutscene/bossGrazier.gltf のカメラとボス(トーラス)の動きを使う.
+/// Blender で作った Resources/cutscene/bossGrazer.gltf のカメラとボス(トーラス)の動きを使う.
 /// 読み込めなかった時はコードで書いたキー(せり上がり → 咆哮)を使う.
 /// </summary>
 class BossGrazerCutscene : public IBossCutscene {
@@ -15,7 +15,7 @@ private:
 	// glTF が読めなかった時の予備のキー.
 	void SetupFallbackKeys();
 private:
-	static inline const char* kGltfPath = "Resources/cutscene/bossGrazier.gltf";
+	static inline const char* kGltfPath = "Resources/cutscene/bossGrazer.gltf";
 	// glTF の原点を置く位置(ボスの出現位置からのずれ. ゲーム側の座標).
 	static inline const Vector3 kGltfCenterOffset = { 0.0f,0.0f,15.0f };
 
