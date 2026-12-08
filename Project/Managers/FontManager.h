@@ -43,7 +43,8 @@ struct TextOutline {
 };
 
 /// <summary>
-/// 1文字分の情報(すべてベイク時のピクセル単位).
+/// 1文字分の情報(UV以外はすべてLoadFontで指定したpixelHeight基準のピクセル単位).
+/// アトラス自体はpixelHeightの4倍の大きさでラスタライズされている.
 /// </summary>
 struct FontGlyph {
 	Vector2 uvLeftTop;     // アトラス上のUV(左上).
@@ -69,7 +70,7 @@ public:
 	/// </summary>
 	/// <param name="name">登録名(出力ファイル名にも使う)</param>
 	/// <param name="fontFilePath">フォントファイルのパス(Debug系でのみ使用)</param>
-	/// <param name="pixelHeight">ベイクする文字の高さ(px)</param>
+	/// <param name="pixelHeight">基準となる文字の高さ(px). アトラスはこの4倍の大きさで生成される</param>
 	/// <param name="faceIndex">.ttcの場合のフォント番号</param>
 	void LoadFont(const std::string& name, const std::string& fontFilePath, float pixelHeight = 48.0f, int faceIndex = 0);
 

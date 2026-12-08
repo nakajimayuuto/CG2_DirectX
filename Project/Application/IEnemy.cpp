@@ -32,6 +32,7 @@ void IEnemy::OnCollision(Collider* other) {
 		other->SetActive(false);
 	}
 	currentHP_ -= currentDamage;
+	SoundManager::GetInstance()->SoundPlay("snd_boss_damage", 1.0f, 1.0f, kSoundEffect);
 	Transform damageTransform = transform_;
 	damageTransform.translate += Random::GetInstance()->RandomVector3(-Vector3(colliderSize_.x / 2.0f, 0.5f, colliderSize_.z / 2.0f), Vector3(colliderSize_.x / 2.0f, 0.5f, colliderSize_.z / 2.0f));
 	damageTransform.translate.y += 1.5f;

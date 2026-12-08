@@ -1,0 +1,28 @@
+{
+    "particles": [
+        {
+            "billboard": "kAllAxis",
+            "model": "",
+            "move": "kExplode",
+            "name": "exp_cross",
+            "nodeMove": "",
+            "primitive": "kPlane",
+            "radiusA": 1.0,
+            "radiusB": 0.5,
+            "shape": "kTexture",
+            "size": [
+                0.5,
+                0.5,
+                0.5
+            ],
+            "spawnColor": [
+                0.2805219888687134,
+                0.8862559199333191,
+                0.09240581840276718,
+                1.0
+            ],
+            "texture": "effect_cross",
+            "useNodeMove": false
+        }
+    ]
+}

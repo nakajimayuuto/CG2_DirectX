@@ -49,6 +49,8 @@ void ProjectileManager::Update() {
 #ifndef _DEBUG
 		if (currentLightNum_ < kBulletLightMax_) {
 			LightManager::GetInstance()->SetLightPos(lightNames_[currentLightNum_], bullet->GetTransform().GetWorldPosition());
+			LightManager::GetInstance()->GetLightData(lightNames_[currentLightNum_])->color = { 1.0f,0.35f,0.35f,1.0f };
+			LightManager::GetInstance()->GetLightData(lightNames_[currentLightNum_])->intensity = 5.0f;
 			LightManager::GetInstance()->SetLightIsActive(lightNames_[currentLightNum_], true);
 			currentLightNum_++;
 		}
@@ -176,6 +178,8 @@ void ProjectileManager::CreateBullet(const Transform& transform, const Vector3& 
 	bullet = std::make_unique<Bullet>();
 	bullet->Initialize(transform, velocity, type, colliderName, damage, damageCoolTime);
 	bullet->SetDiffusionAmount(diffusionAmount);
+	// 敵・プレイヤーのショット音(拡散弾など同じフレームに複数生成しても SoundManager 側で1回だけ鳴る).
+	SoundManager::GetInstance()->SoundPlay("snd_bullet_shot", 1.0f, 1.0f, kSoundEffect);
 	if (isUpdatingBullets_) {
 		pendingBullets_.push_back(std::move(bullet));
 	} else {
@@ -344,6 +348,8 @@ void Bullet::OnCollision(Collider* other) {
 	}
 
 	other->SetDebugColor({ 1.0f,1.0f,0.0f,1.0f });
+	// かすった.
+	SoundManager::GetInstance()->SoundPlay("snd_select", 1.0f, 1.0f, kSoundEffect);
 	uint32_t exp = other->GetDamageType();
 	currentHP_ -= other->GetDamage() * UpgradeManager::GetInstance()->GetRate(UpgradeName::kPlayerGrazeDamage);
 	damageCoolTimer_ = damageCoolTimeMax_;

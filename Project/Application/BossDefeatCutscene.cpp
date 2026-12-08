@@ -6,6 +6,7 @@ void BossDefeatCutscene::SetupKeys() {
 	returnDuration_ = 0.0f;
 
 	explodeTimer_ = 0.0f;
+	smallExplodeCount_ = 0;
 	isBigExplode_ = false;
 
 	// Blender で作ったカメラとボスの動きを読み込む.
@@ -150,7 +151,11 @@ void BossDefeatCutscene::SmallExplode() {
 	for (uint32_t i = 0; i < 8; i++) {
 		ParticleManager::GetInstance()->SpawnParticles("explode", bossTransform_->translate + offset);
 	}
-	SoundManager::GetInstance()->SoundPlay("snd_explode_mini", 1.0f, 0.5f, SoundType::kSoundEffect);
+	// 毎回鳴らすとうるさいので、数回に1回だけ鳴らす.
+	if (smallExplodeCount_ % kExplodeSoundEvery == 0) {
+		SoundManager::GetInstance()->SoundPlay("snd_explode_mini", 1.0f, 0.5f, SoundType::kSoundEffect);
+	}
+	smallExplodeCount_++;
 }
 
 void BossDefeatCutscene::BigExplode() {

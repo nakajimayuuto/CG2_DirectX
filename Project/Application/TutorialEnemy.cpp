@@ -5,7 +5,7 @@ TutorialTargetEnemy (攻撃練習用 : 攻撃も移動もしない).
 =============================================================*/
 void TutorialTargetEnemy::Initialize() {
 	TemplateInitialize();
-	yBlank_ = 0.5f;
+	transform_.translate.y = 1.0f;
 	maxHP_ = kMaxHP;
 	currentHP_ = maxHP_;
 }
@@ -19,7 +19,7 @@ void TutorialTargetEnemy::Update() {
 }
 
 void TutorialTargetEnemy::Draw() {
-	Renderer::GetInstance()->DrawModel(transform_, "drill_ghost", { 0.5f, 1.0f, 0.5f, 1.0f }, false);
+	Renderer::GetInstance()->DrawModel(transform_, "graze_enemy", { 0.5f, 1.0f, 0.5f, 1.0f }, false);
 }
 
 /*=============================================================
@@ -27,7 +27,7 @@ TutorialGrazeEnemy (かすり練習用 : 止まって撃つ、無敵).
 =============================================================*/
 void TutorialGrazeEnemy::Initialize() {
 	TemplateInitialize();
-	yBlank_ = 0.5f;
+	transform_.translate.y = 1.0f;
 	baseShotTimerMax_ = kShotIntervalTime;
 	baseShotTimer_ = baseShotTimerMax_;
 	baseDiffusionAmount_ = kDiffusionAmount;
@@ -46,7 +46,7 @@ void TutorialGrazeEnemy::Update() {
 }
 
 void TutorialGrazeEnemy::Draw() {
-	Renderer::GetInstance()->DrawModel(transform_, "drill_ghost", { 1.0f, 0.8f, 0.3f, 1.0f }, false);
+	Renderer::GetInstance()->DrawModel(transform_, "graze_enemy", { 1.0f, 0.8f, 0.3f, 1.0f }, false);
 }
 
 void TutorialGrazeEnemy::OnCollision(Collider* other) {

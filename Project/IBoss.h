@@ -2,6 +2,7 @@
 #include "IEnemy.h"
 #include "HPGauge.h"
 #include "IBossCutscene.h"
+#include "CountdownBanner.h"
 #include <memory>
 enum class Attacks {
 	kAttack1,
@@ -31,6 +32,7 @@ public:
 	発狂タイマー.
 	=============================================================*/
 	// 発狂するまでの残り時間(秒).
+	void SetRageTimer(float timer) { rageTimer_ = timer; };
 	float GetRageTimer() const { return rageTimer_; };
 	// 発狂タイマーが0になったか(一度trueになったら戻らない).
 	bool GetIsRage() const { return isRage_; };
@@ -89,6 +91,11 @@ protected:
 	static inline const float kRageTextY = -226.0f;
 	// 「強力な攻撃まで」の文字の枠線の太さ(px).
 	static inline const float kRageTextOutlineThickness = 3.0f;
+	// 発狂タイマーが0になってから、ゲージと文字をEasingで消すまでの時間.
+	float rageUIHideTimer_ = 0.0f;
+	static inline const float kRageUIHideTime = 0.5f;
+	// 残り10秒からの1秒ごとのカウントダウン表示.
+	CountdownBanner rageCountdown_;
 
 	// UIの表示状態(演出中は隠し、終わったらX軸のscaleをEasingさせて出す).
 	enum class UIState {

@@ -164,6 +164,7 @@ void Application::LoadDatas(){
 	SoundManager::GetInstance()->RegisterSound("mus_phase2_intro", "Resources/Sound/mus_phase2_intro.wav");
 	SoundManager::GetInstance()->RegisterSound("mus_phase2", "Resources/Sound/mus_phase2.wav");
 	SoundManager::GetInstance()->RegisterSound("mus_title", "Resources/Sound/mus_title.mp3");
+	SoundManager::GetInstance()->RegisterSound("mus_battle", "Resources/Sound/mus_battle.mp3");
 
 	SoundManager::GetInstance()->RegisterSound("test", "Resources/free_k.wav");
 	SoundManager::GetInstance()->RegisterSound("snd_select", "Resources/Sound/snd_select.mp3");

@@ -15,7 +15,7 @@ void TutorialScene::Initialize() {
 	DeltaTime::GetInstance()->SetGameTimeSpeed(1.0f);
 	LightManager::GetInstance()->GetDirectionalLightData()->intensity = 1.0f;
 	LightManager::GetInstance()->GetDirectionalLightData()->direction = { 0.0f,-1.0f,0.0f };
-	LightManager::GetInstance()->GetDirectionalLightData()->color = { 1.0f,1.0f,1.0f,1.0f };
+	LightManager::GetInstance()->GetDirectionalLightData()->color = { 0.5f,0.5f,1.0f,1.0f };
 	ParticleManager::GetInstance()->ClearParticles();
 	LightManager::GetInstance()->ClearLight();
 
@@ -72,7 +72,7 @@ void TutorialScene::Update() {
 	skydome_->Update();
 
 #ifdef _DEBUG
-	if (InputManager::GetInstance()->TriggerKey(DIK_R)) {
+	if (InputManager::GetInstance()->TriggerKey(DIK_L)) {
 		SceneManager::GetInstance()->ReloadScene();
 	}
 
@@ -153,16 +153,22 @@ void TutorialScene::Draw() {
 
 	EnemyManager::GetInstance()->Draw();
 
-	// 課題の表示はショップより奥に描画する(ショップを開いている間はショップが見えるように).
-	DrawStepUI();
+	const bool isShopActive = UpgradeManager::GetInstance()->GetIsActive();
+
+	// 課題と操作説明の枠(ショップを開いている間はショップと重なるので出さない).
+	if (!isShopActive) {
+		DrawStepUI();
+	}
 
 	// 右下の操作説明(ショップ・終了UIを出している間は出さない).
-	if (!UpgradeManager::GetInstance()->GetIsActive() && !isShowFinishUI_) {
+	if (!isShopActive && !isShowFinishUI_) {
 		ControlGuide::Draw();
 	}
 
 	UpgradeManager::GetInstance()->Draw();
 
+	// ショップより手前に出すUI(「クリア！」、ショップの閉じ方、終了UI).
+	DrawStepClearUI();
 	DrawFinishUI();
 
 	fade_->Draw();
@@ -182,6 +188,9 @@ void TutorialScene::ChangeStep(TutorialStep step) {
 	stepClearTimer_ = 0.0f;
 	stepTimer_ = 0.0f;
 
+	// 新しい段階のUIが表示される.
+	SoundManager::GetInstance()->SoundPlay("snd_select", 1.0f, 1.0f, SoundType::kSoundEffect);
+
 	switch (currentStep_) {
 	case TutorialStep::kMove:        StepMoveInitialize();        break;
 	case TutorialStep::kAttack:      StepAttackInitialize();      break;
@@ -199,7 +208,7 @@ void TutorialScene::ClearStep() {
 	}
 	isStepClear_ = true;
 	stepClearTimer_ = 0.0f;
-	SoundManager::GetInstance()->SoundPlay("snd_select", 1.0f, 1.0f, SoundType::kSoundEffect);
+	SoundManager::GetInstance()->SoundPlay("snd_shine", 1.0f, 1.0f, SoundType::kSoundEffect);
 }
 
 void TutorialScene::StepClearUpdate() {
@@ -366,6 +375,8 @@ void TutorialScene::StepFinishUpdate() {
 	if (!isShowFinishUI_) {
 		isShowFinishUI_ = true;
 		finishUITimer_ = 0.0f;
+		// 終了UIの表示.
+		SoundManager::GetInstance()->SoundPlay("snd_select", 1.0f, 1.0f, SoundType::kSoundEffect);
 		return;
 	}
 
@@ -480,12 +491,17 @@ void TutorialScene::DrawStepUI() {
 
 	// ここに各段階の解説文(ダイアログなど)の描画を追加できる.
 	// 例 : if (currentStep_ == TutorialStep::kGraze) { dialog->DrawDialogBox(...); }
+}
 
-	// クリア表示.
-	if (isStepClear_) {
-		FontManager::GetInstance()->DrawString("main", std::string("クリア！"), clearTextPosition_, clearFontSize_,
-			{ 1.0f,1.0f,0.0f,1.0f }, TextAlign::kCenter, TextVerticalAlign::kMiddle);
+void TutorialScene::DrawStepClearUI() {
+	if (!isStepClear_) {
+		return;
 	}
+	// ショップの上に重なっても読めるように黒い縁を付ける.
+	TextOutline outline;
+	outline.thickness = 4.0f;
+	FontManager::GetInstance()->DrawStringWithOutline("main", std::string("クリア！"), clearTextPosition_, clearFontSize_,
+		outline, { 1.0f,1.0f,0.0f,1.0f }, TextAlign::kCenter, TextVerticalAlign::kMiddle);
 }
 
 void TutorialScene::DrawFinishUI() {
@@ -495,24 +511,26 @@ void TutorialScene::DrawFinishUI() {
 
 	const bool isPad = InputManager::GetInstance()->IsGamePadConnect();
 
-	// ショップを閉じるまでは閉じ方を画面下に出す.
+	DialogBoxManager* dialog = DialogBoxManager::GetInstance();
+	dialog->SetTextAlign(TextAlign::kCenter);
+	dialog->SetTextVerticalAlign(TextVerticalAlign::kMiddle);
+
+	// ショップを閉じるまでは閉じ方を画面下に出す(ショップの上に枠付きで重ねる).
 	if (!isShowFinishUI_) {
 		if (UpgradeManager::GetInstance()->GetIsActive()) {
-			FontManager::GetInstance()->DrawString("main",
+			dialog->SetFontSize(hintFontSize_);
+			dialog->DrawDialogBox(closeShopBoxPosition_, closeShopBoxSize_,
 				std::string(isPad ? "Bボタンでショップを閉じる" : "Escキーでショップを閉じる"),
-				{ 0.0f,335.0f }, hintFontSize_, { 1.0f,1.0f,0.6f,1.0f }, TextAlign::kCenter, TextVerticalAlign::kMiddle);
+				{ 1.0f,1.0f,0.6f,1.0f }, { 0.0f,0.0f,0.0f,1.0f });
 		}
 		return;
 	}
 
-	DialogBoxManager* dialog = DialogBoxManager::GetInstance();
-	dialog->SetTextAlign(TextAlign::kCenter);
-	dialog->SetTextVerticalAlign(TextVerticalAlign::kMiddle);
 	dialog->SetFontSize(finishFontSize_);
 
 	std::string text = "チュートリアル終了！\n\n";
 	text += isPad ? "Aボタンでゲームスタート" : "Spaceキーでゲームスタート";
-	dialog->DrawDialogBox(finishBoxPosition_, finishBoxSize_, text, 16.0f, { 1.0f,1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f,0.9f });
+	dialog->DrawDialogBox(finishBoxPosition_, finishBoxSize_, text, 16.0f, { 1.0f,1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f,1.0f });
 }
 
 bool TutorialScene::TriggerDecide() const {

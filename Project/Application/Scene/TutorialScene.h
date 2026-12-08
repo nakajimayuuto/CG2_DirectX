@@ -92,8 +92,10 @@ private:
 	std::string GetStepTitle(TutorialStep step) const;
 	// 課題の下に出す操作説明.
 	std::string GetStepHint(TutorialStep step) const;
-	// 課題・操作説明・クリア表示.
+	// 課題・操作説明(ショップを開いている間は出さない).
 	void DrawStepUI();
+	// 「クリア！」の表示(ショップより手前に描画する).
+	void DrawStepClearUI();
 	// チュートリアル終了のUI.
 	void DrawFinishUI();
 
@@ -187,4 +189,7 @@ private:
 	Vector2 finishBoxPosition_ = { -320.0f,-130.0f }; // 終了UIの枠の左上.
 	Vector2 finishBoxSize_ = { 640.0f,260.0f };
 	float finishFontSize_ = 40.0f;
+
+	Vector2 closeShopBoxPosition_ = { -240.0f,290.0f }; // 「Escキーでショップを閉じる」の枠の左上.
+	Vector2 closeShopBoxSize_ = { 480.0f,50.0f };
 };

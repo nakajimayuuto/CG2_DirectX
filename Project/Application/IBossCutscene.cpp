@@ -13,8 +13,11 @@ void IBossCutscene::Start(Transform* bossTransform) {
 
 	SetupKeys();
 
-	// 演出の中心をずらす.
-	origin_ = { origin_.x + centerOffset_.x, origin_.y + centerOffset_.y, origin_.z + centerOffset_.z };
+	// 演出の中心をずらす(ボスごとのずれ + 全演出共通のずれ).
+	origin_ = {
+		origin_.x + centerOffset_.x + kCommonOffset.x,
+		origin_.y + centerOffset_.y + kCommonOffset.y,
+		origin_.z + centerOffset_.z + kCommonOffset.z };
 
 	// 最初のフレームから最初のキーの状態にしておく.
 	if (!keys_.empty()) {

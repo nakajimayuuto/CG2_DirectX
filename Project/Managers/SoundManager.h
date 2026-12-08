@@ -4,6 +4,8 @@
 #include <fstream>
 #include <assert.h>
 #include <map>
+#include <set>
+#include <string>
 #include "../externals/DirectXTex/d3dx12.h"
 #include <mfapi.h>
 #include <mfidl.h>
@@ -123,6 +125,7 @@ public:
 	
 	/// <summary>
 	/// 音源を再生する(効果音等の一瞬流す音声用).
+	/// 同じフレームで既に鳴らした音源は重複して鳴らさない.
 	/// </summary>
 	/// <param name="soundData">音声データ</param>
 	/// <param name="speed">速度</param>
@@ -174,6 +177,9 @@ private:
 	std::map<uint32_t, std::unique_ptr<PlaySoundData>> soundOneTimeDatas_;
 
 	uint32_t soundNum_ = 0;
+
+	// このフレームで既に鳴らした効果音の名前(同じフレームでの重複再生を防ぐ。Updateで毎フレームクリア).
+	std::set<std::string> playedSoundsThisFrame_;
 
 	// SetPausedで一時停止しているか.
 	bool isPaused_ = false;

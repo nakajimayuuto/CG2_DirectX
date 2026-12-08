@@ -17,7 +17,7 @@ void GameScene::Initialize() {
 	DeltaTime::GetInstance()->SetGameTimeSpeed(1.0f);
 	LightManager::GetInstance()->GetDirectionalLightData()->intensity = 1.0f;
 	LightManager::GetInstance()->GetDirectionalLightData()->direction = { 0.0f,-1.0f,0.0f };
-	LightManager::GetInstance()->GetDirectionalLightData()->color = { 1.0f,1.0f,1.0f,1.0f };
+	LightManager::GetInstance()->GetDirectionalLightData()->color = { 0.5f,0.5f,1.0f,1.0f };
 	ParticleManager::GetInstance()->ClearParticles();
 
 
@@ -99,6 +99,7 @@ void GameScene::Initialize() {
 	EnemyManager::GetInstance()->SetFieldRange(fieldRange_);
 
 	upgradeTimer_ = kUpgradeTimeMax;
+	upgradeCountdown_.Reset();
 	isBossSpawn_ = false;
 	bossCutscene_.reset();
 	bossIntroPhase_ = BossIntroPhase::kNone;
@@ -107,6 +108,9 @@ void GameScene::Initialize() {
 	timerGauge_->SetPosition({ 0.0f,-320.0f });
 	timerGauge_->SetColor({ 1.0f,0.3f,0.3f });
 	timerGauge_->SetBackColor({ 0.0f,0.0f,0.0f });
+
+	//SoundManager::GetInstance()->SoundPause("mus_phase1");
+	SoundManager::GetInstance()->SoundPlay("mus_battle", 1.0f, kBGMVolume, kBGM, true, "mus_battle");
 }
 
 void GameScene::Update() {
@@ -115,9 +119,10 @@ void GameScene::Update() {
 	Player::ApplyGlobalVariables();
 
 	skydome_->Update();
-//#ifdef _DEBUG
+#ifdef _DEBUG
 
-	if (InputManager::GetInstance()->TriggerKey(DIK_R)) {
+
+	if (InputManager::GetInstance()->TriggerKey(DIK_L)) {
 		SceneManager::GetInstance()->ReloadScene();
 	}
 
@@ -145,8 +150,14 @@ void GameScene::Update() {
 	}
 	if (InputManager::GetInstance()->TriggerKey(DIK_F9)) {
 		upgradeTimer_ = 10.0f;
+		for (size_t i = 0; i < EnemyManager::GetInstance()->GetEnemyCount(); i++) {
+			if (EnemyManager::GetInstance()->GetEnemy(i)->GetIsBoss()) {
+				IBoss* boss = reinterpret_cast<IBoss*>(EnemyManager::GetInstance()->GetEnemy(i));
+				boss->SetRageTimer(10.0f);
+			}
+		}
 	}
-//#endif // _DEBUG
+#endif // _DEBUG
 
 	// ゲームクリア中はクリアメニューだけ動かす.
 	if (gameClearMenu_->GetIsActive()) {
@@ -201,6 +212,9 @@ void GameScene::Update() {
 	// ボス登場演出中(暗転〜カットシーン)はボスとカメラ以外を止める.
 	if (bossIntroPhase_ != BossIntroPhase::kNone) {
 		BossIntroUpdate();
+		if (SoundManager::GetInstance()->IsFinishedSound("mus_phase1_intro")) {
+			SoundManager::GetInstance()->SoundPlay("mus_phase1", 1.0f, kBGMVolume, kBGM, true, "mus_phase1");
+		}
 		return;
 	}
 
@@ -210,8 +224,15 @@ void GameScene::Update() {
 		return;
 	}
 
-	if (!isBossSpawn_) {
+	if (isBossSpawn_) {
+		if (SoundManager::GetInstance()->IsFinishedSound("mus_phase1_intro")) {
+			SoundManager::GetInstance()->SoundPlay("mus_phase1", 1.0f, kBGMVolume, kBGM, true, "mus_phase1");
+		}
+		// ボス戦中は討伐時間を記録する.
+		bossBattleTime_ += DeltaTime::GetInstance()->GetGameTime();
+	} else {
 		upgradeTimer_ -= DeltaTime::GetInstance()->GetGameTime();
+		upgradeCountdown_.Update(upgradeTimer_);
 		if (upgradeTimer_ <= 0.0f) {
 			upgradeTimer_ = 0.0f;
 			StartBossBattle(BossType::kGrazer);
@@ -219,9 +240,6 @@ void GameScene::Update() {
 			BossIntroUpdate();
 			return;
 		}
-	} else {
-		// ボス戦中は討伐時間を記録する.
-		bossBattleTime_ += DeltaTime::GetInstance()->GetGameTime();
 	}
 
 	tutorialTimer_ += DeltaTime::GetInstance()->GetGameTime();
@@ -267,8 +285,8 @@ void GameScene::Update() {
 		if ((!gameOverMenu_->GetIsActive())) {
 			gameOverMenu_->ShowMenu();
 
-			//SoundManager::GetInstance()->SoundPause("mus_phase1_intro");
-			//SoundManager::GetInstance()->SoundPause("mus_phase1");
+			SoundManager::GetInstance()->SoundPause("mus_phase1_intro");
+			SoundManager::GetInstance()->SoundPause("mus_phase1");
 			//SoundManager::GetInstance()->SoundPause("mus_phase2_intro");
 			//SoundManager::GetInstance()->SoundPause("mus_phase2");
 		}
@@ -328,6 +346,8 @@ void GameScene::Draw() {
 	if (!isBossSpawn_) {
 		timerGauge_->Draw();
 		DrawBossSpawnCountdown();
+		// 残り10秒からの1秒ごとのカウントダウン(画面中央).
+		upgradeCountdown_.Draw({ 0.0f,-100.0f }, { 1.0f,0.3f,0.2f });
 	}
 
 	DrawStartBanner();
@@ -527,6 +547,8 @@ void GameScene::DrawFieldRangeDebug() {
 ボス登場カットシーン.
 =============================================================*/
 void GameScene::StartBossBattle(BossType type) {
+	SoundManager::GetInstance()->SoundStop("mus_battle");
+	SoundManager::GetInstance()->SoundPlay("mus_phase1_intro", 1.0f, kBGMVolume, kBGM, false, "mus_phase1_intro");
 	// ボスは暗転しきってから出す.
 	pendingBossType_ = type;
 	isBossSpawn_ = true;
@@ -687,6 +709,9 @@ void GameScene::ApplyCutsceneCamera() {
 ボス撃破演出.
 =============================================================*/
 void GameScene::StartBossDefeat() {
+
+	SoundManager::GetInstance()->SoundPause("mus_phase1_intro");
+	SoundManager::GetInstance()->SoundPause("mus_phase1");
 	// 登場と同じように、暗転しきってから撃破カットシーンを始める.
 	bossDefeatPhase_ = BossDefeatPhase::kFadeOut;
 	// ショップが開いていたら閉じる.

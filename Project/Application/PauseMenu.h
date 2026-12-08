@@ -100,6 +100,16 @@ private:
 	bool TriggerUp();
 	bool TriggerDown();
 	bool TriggerSubmit();
+
+	/// <summary>
+	/// ランキングを読み込み、今回のタイムを入れて保存する.
+	/// </summary>
+	void UpdateRanking(float bossDefeatTime);
+
+	/// <summary>
+	/// タイム(秒)を「分:秒.小数2桁」の文字列にする.
+	/// </summary>
+	static std::string FormatTime(float time);
 private:
 	bool isActive_ = false;
 	bool isFinish_ = false;
@@ -123,5 +133,21 @@ private:
 
 	// ボスの討伐時間(秒).
 	float bossDefeatTime_ = 0.0f;
+
+	// ランキング(速い順、最大 kRankingMax 件).
+	static inline const size_t kRankingMax = 5;
+	static inline const char* kRankingFilePath = "SaveData/BossRanking.json";
+	std::vector<float> ranking_;
+	// 今回のタイムが入った順位(0始まり). ランク外なら -1.
+	int32_t newRankIndex_ = -1;
+
+	// メニューを左にずらす量 / 右側のタイム表示の中心.
+	static inline const float kMenuOffsetX = -280.0f;
+	static inline const float kRankingCenterX = 300.0f;
+	// 「ゲームクリア」がメニューと一緒に動いた後の位置と大きさ.
+	// 中央に置きたいときは X を 0、Y を -200、大きさを 1 にする.
+	static inline const float kGameClearPosX = -kRankingCenterX;
+	static inline const float kGameClearPosY = -240.0f;
+	static inline const float kGameClearScale = 0.8f;
 };
 

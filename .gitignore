@@ -371,3 +371,6 @@ Dumps/
 
 DebugSettings.ini
 /DebugSettings.ini
+
+# ゲームのセーブデータ(ランキングなど).
+SaveData/

@@ -48,7 +48,10 @@ private:
 	static inline const float kExplodeInterval = 0.12f;
 	// glTF の時、小さな爆発を出す間隔(秒). 長いので少し間を空ける.
 	static inline const float kGltfExplodeInterval = 0.25f;
+	// 小さな爆発の効果音を鳴らす頻度(この回数に1回だけ鳴らす).
+	static inline const uint32_t kExplodeSoundEvery = 3;
 
 	float explodeTimer_ = 0.0f;
+	uint32_t smallExplodeCount_ = 0;
 	bool isBigExplode_ = false;
 };

@@ -39,6 +39,7 @@
     </ClCompile>
     <ClCompile Include="Application\Fade.cpp" />
     <ClCompile Include="Application\HPGauge.cpp" />
+    <ClCompile Include="Application\CountdownBanner.cpp" />
     <ClCompile Include="Engine\SystemFile\Framework.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
     </ClCompile>
@@ -289,6 +290,7 @@
     <ClInclude Include="externals\magic_enum\magic_enum.hpp" />
     <ClInclude Include="Application\Fade.h" />
     <ClInclude Include="Application\HPGauge.h" />
+    <ClInclude Include="Application\CountdownBanner.h" />
     <ClInclude Include="Engine\SystemFile\Framework.h" />
     <ClInclude Include="Engine\Math\Keyframe.h" />
     <ClInclude Include="Application\IEnemy.h" />

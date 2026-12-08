@@ -1,6 +1,9 @@
 #include "PauseMenu.h"
 #include <algorithm>
 #include <format>
+#include <filesystem>
+#include <fstream>
+#include "../externals/nlohmann/json.hpp"
 void PauseMenu::Initialize() {
 	fade_ = std::make_unique<Fade>();
 	fade_->Initialize();
@@ -260,6 +263,7 @@ void GameOverMenu::Initialize() {
 	canGameUpdate_ = false;
 	isFinish_;
 	maxSelect_ = 0;
+	menuPos_ = { 0.0f,1000.0f,0.0f };
 }
 
 void GameOverMenu::Update() {
@@ -528,7 +532,7 @@ void GameClearMenu::Update() {
 	}
 
 	menuPos_ = Easing({ 0.0f,1000.0f,0.0f }, { 0.0f,100.0f,0.0f }, menuTimer_, menuTimerMax_, EaseType::kEaseOut);
-	gameClearPos_ = Easing({ 0.0f,0.0f,0.0f }, { 0.0f,-200.0f,0.0f }, menuTimer_, menuTimerMax_, EaseType::kEaseOut);
+	gameClearPos_ = Easing({ 0.0f,0.0f,0.0f }, { kGameClearPosX,kGameClearPosY,0.0f }, menuTimer_, menuTimerMax_, EaseType::kEaseOut);
 
 	if (isFinish_) {
 		if (fade_->isFinished()) {
@@ -583,29 +587,50 @@ void GameClearMenu::Draw() {
 	);
 
 	// ゲームオーバーと同じ演出(大きい所から縮みながらフェードイン).
+	// その後、メニューが出てくるのに合わせて右上へ動きながら少し小さくなる.
+	const float clearScale =
+		Easing(100.0f, 1.0f, clearTimer_, clearTimerMax_, EaseType::kEaseOut) *
+		Easing(1.0f, kGameClearScale, menuTimer_, menuTimerMax_, EaseType::kEaseOut);
 	Renderer::GetInstance()->DrawSprite(
-		Transform::GetInitialValue(Easing({ 100.0f,100.0f,100.0f }, { 1.0f,1.0f,1.0f }, clearTimer_, clearTimerMax_, EaseType::kEaseOut), { 0.0f,0.0f,0.0f }, gameClearPos_),
+		Transform::GetInitialValue({ clearScale,clearScale,clearScale }, { 0.0f,0.0f,0.0f }, gameClearPos_),
 		"gameclear",
 		{ 1.0f,1.0f,1.0f,Easing(0.0f,1.0f, clearTimer_, clearTimerMax_, EaseType::kEaseOut) });
 
-	// ボスの討伐時間(分:秒.小数2桁).
-	const int totalCentiSeconds = static_cast<int>(bossDefeatTime_ * 100.0f);
-	const int minutes = totalCentiSeconds / 6000;
-	const int seconds = (totalCentiSeconds / 100) % 60;
-	const int centiSeconds = totalCentiSeconds % 100;
-	const std::string timeText = std::format("ボス討伐時間  {:02}:{:02}.{:02}", minutes, seconds, centiSeconds);
-	FontManager::GetInstance()->DrawString("main", timeText,
-		{ menuPos_.x, menuPos_.y - 170.0f }, 40.0f,
-		{ 1.0f,1.0f,0.6f,Easing(0.0f,1.0f,menuTimer_,menuTimerMax_,EaseType::kEaseOut) }, TextAlign::kCenter, TextVerticalAlign::kMiddle);
+	// 右側 : 今回の討伐タイムとランキング(メニューと一緒に下から出てくる).
+	FontManager* font = FontManager::GetInstance();
+	const float alpha = Easing(0.0f, 1.0f, menuTimer_, menuTimerMax_, EaseType::kEaseOut);
+	const float panelX = menuPos_.x + kRankingCenterX;
+	const float panelY = menuPos_.y;
 
+	font->DrawString("main", "今回の討伐タイム",
+		{ panelX, panelY - 210.0f }, 32.0f,
+		{ 1.0f,1.0f,1.0f,alpha }, TextAlign::kCenter, TextVerticalAlign::kMiddle);
+	font->DrawString("main", FormatTime(bossDefeatTime_),
+		{ panelX, panelY - 160.0f }, 52.0f,
+		{ 1.0f,1.0f,0.6f,alpha }, TextAlign::kCenter, TextVerticalAlign::kMiddle);
+
+	font->DrawString("main", "ランキング",
+		{ panelX, panelY - 90.0f }, 32.0f,
+		{ 1.0f,1.0f,1.0f,alpha }, TextAlign::kCenter, TextVerticalAlign::kMiddle);
+	for (size_t i = 0; i < kRankingMax; i++) {
+		const std::string timeText = i < ranking_.size() ? FormatTime(ranking_[i]) : "--:--.--";
+		const bool isNew = static_cast<int32_t>(i) == newRankIndex_;
+		const std::string rowText = std::format("{}位  {}{}", i + 1, timeText, isNew ? " NEW" : "");
+		font->DrawString("main", rowText,
+			{ panelX, panelY - 40.0f + static_cast<float>(i) * 44.0f }, 34.0f,
+			isNew ? Vector4{ 1.0f,1.0f,0.0f,alpha } : Vector4{ 1.0f,1.0f,1.0f,alpha },
+			TextAlign::kCenter, TextVerticalAlign::kMiddle);
+	}
+
+	// 左側 : メニュー.
 	Renderer::GetInstance()->DrawSprite(
-		Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, menuPos_ + Vector3(0.0f, -50.0f, 0.0f)),
+		Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, menuPos_ + Vector3(kMenuOffsetX, -50.0f, 0.0f)),
 		"retry",
 		currentSelect_ == 0 ? Vector4{ 1.0f,1.0f,0.0f,1.0f } : Vector4{ 1.0f,1.0f,1.0f,1.0f }
 	);
 
 	Renderer::GetInstance()->DrawSprite(
-		Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, menuPos_ + Vector3(0.0f, 50.0f, 0.0f)),
+		Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, menuPos_ + Vector3(kMenuOffsetX, 50.0f, 0.0f)),
 		"return_to_title",
 		currentSelect_ == 1 ? Vector4{ 1.0f,1.0f,0.0f,1.0f } : Vector4{ 1.0f,1.0f,1.0f,1.0f }
 	);
@@ -623,8 +648,56 @@ void GameClearMenu::ShowMenu(float bossDefeatTime) {
 	menuPos_ = { 0.0f,1000.0f,0.0f };
 	gameClearPos_ = { 0.0f,0.0f,0.0f };
 	bossDefeatTime_ = bossDefeatTime;
+	UpdateRanking(bossDefeatTime);
 	// ゲームの時間は止める(メニューは実時間で動く).
 	DeltaTime::GetInstance()->SetGameTimeSpeed(0.0f);
+}
+
+void GameClearMenu::UpdateRanking(float bossDefeatTime) {
+	// 保存されているランキングを読み込む.
+	// 形式 : { "ranking": [ 83.45, 95.12, ... ] } (秒数、速い順).
+	ranking_.clear();
+	std::ifstream in(kRankingFilePath);
+	if (in.is_open()) {
+		// 壊れたファイルでも止まらないように、例外は出さずに読む.
+		const nlohmann::json root = nlohmann::json::parse(in, nullptr, false);
+		if (root.is_object() && root.contains("ranking") && root["ranking"].is_array()) {
+			for (const auto& value : root["ranking"]) {
+				if (value.is_number() && value.get<float>() > 0.0f) {
+					ranking_.push_back(value.get<float>());
+				}
+			}
+		}
+	}
+	in.close();
+	std::sort(ranking_.begin(), ranking_.end());
+
+	// 今回のタイムを入れる(同じタイムなら前の記録を上にする).
+	auto it = std::upper_bound(ranking_.begin(), ranking_.end(), bossDefeatTime);
+	newRankIndex_ = static_cast<int32_t>(std::distance(ranking_.begin(), it));
+	ranking_.insert(it, bossDefeatTime);
+	if (ranking_.size() > kRankingMax) {
+		ranking_.resize(kRankingMax);
+	}
+	if (newRankIndex_ >= static_cast<int32_t>(kRankingMax)) {
+		newRankIndex_ = -1;
+	}
+
+	// 保存する.
+	std::error_code ec;
+	std::filesystem::create_directories(std::filesystem::path(kRankingFilePath).parent_path(), ec);
+	nlohmann::json root;
+	root["ranking"] = ranking_;
+	std::ofstream out(kRankingFilePath, std::ios::trunc);
+	out << root.dump(4);
+}
+
+std::string GameClearMenu::FormatTime(float time) {
+	const int totalCentiSeconds = static_cast<int>(time * 100.0f);
+	const int minutes = totalCentiSeconds / 6000;
+	const int seconds = (totalCentiSeconds / 100) % 60;
+	const int centiSeconds = totalCentiSeconds % 100;
+	return std::format("{:02}:{:02}.{:02}", minutes, seconds, centiSeconds);
 }
 
 bool GameClearMenu::TriggerUp() {

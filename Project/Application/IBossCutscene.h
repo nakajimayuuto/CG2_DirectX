@@ -111,6 +111,8 @@ protected:
 	// 演出の中心をボスの出現位置からずらす量. SetupKeys の中で設定する.
 	// 例 : { 0,0,11 } なら glTF の原点がゲームの z = 11 (出現位置が原点の時) に来る.
 	Vector3 centerOffset_ = {};
+	// すべてのボス演出(登場・撃破)で共通に足す位置のずれ. ボスとカメラがまとめて動く.
+	static inline const Vector3 kCommonOffset = { 0.0f,0.0f,5.0f };
 
 	// 今フレームのカメラの Transform(ワールド).
 	Transform cameraTransform_ = Transform::GetInitialValue();

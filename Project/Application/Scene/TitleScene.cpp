@@ -61,11 +61,17 @@ void TitleScene::Initialize() {
 }
 
 void TitleScene::Update() {
+	if (InputManager::GetInstance()->TriggerKey(DIK_ESCAPE)) {
+		Environment::GetInstance()->GameFinished();
+	}
+
 	float distance = LightManager::GetInstance()->GetLightData("halberd_title_light")->distance;
 	Vector3 direction = LightManager::GetInstance()->GetLightData("halberd_title_light")->direction;
-	if (InputManager::GetInstance()->TriggerKey(DIK_R)) {
+#ifdef _DEBUG
+	if (InputManager::GetInstance()->TriggerKey(DIK_L)) {
 		SceneManager::GetInstance()->ReloadScene();
 	}
+#endif // _DEBUG
 	center_.rotate.y += DeltaTime::GetInstance()->GetDeltaTime() * kRotateAngleSpeed;
 	if (center_.rotate.y >= Radian(360.0f)) {
 		center_.rotate.y -= Radian(360.0f);
@@ -218,11 +224,12 @@ void TitleScene::Draw() {
 	//Renderer::GetInstance()->DrawModel(Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, { 0.0f,0.0f,0.0f }), "wall", { 1.0f,1.0f,1.0f,1.0f }, false);
 	//Renderer::GetInstance()->DrawBox(Transform::GetInitialValue({ 10.0f,10.0f,1.0f }, { 0.0f,0.0f,0.0f }, { 0.0f,5.0f,-75.0f }), "door", { 1.0f,1.0f,1.0f,1.0f });
 
-	Renderer::GetInstance()->DrawModel(Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, { 0.0f,2.0f,0.0f }), "halberd", { 1.0f,1.0f,1.0f,1.0f }, false);
-	Renderer::GetInstance()->DrawShadow(Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, { 0.0f,0.0f,0.0f }), "halberd", { 0.0f,0.0f,0.0f,1.0f });
+	Renderer::GetInstance()->DrawModel(Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, { 0.0f,2.0f,0.0f }), "grazer", { 1.0f,1.0f,1.0f,1.0f }, false);
+	Renderer::GetInstance()->DrawShadow(Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { 0.0f,0.0f,0.0f }, { 0.0f,0.0f,0.0f }), "grazer", { 0.0f,0.0f,0.0f,1.0f });
 
 	ParticleManager::GetInstance()->Draw();
 	Renderer::GetInstance()->DrawSprite(Transform::GetInitialValue({ 1.0f,1.0f ,1.0f }, { 0.0f,0.0f,0.0f }, { Easing(0.0f,-800.0f,easeTimer_[static_cast<size_t>(TitlePhase::kTitle)],kUIAnimEaseTimerMax_,EaseType::kEaseIn),-200.0f,0.0f }), "title", { 1.0f,1.0f,1.0f,1.0f });
+
 
 	Renderer::GetInstance()->DrawSprite(
 		Transform::GetInitialValue({ 1.0f,1.0f ,1.0f }, { 0.0f,0.0f,Radian(-5.0f) },
@@ -281,10 +288,13 @@ void TitleScene::Draw() {
 
 	FontManager::GetInstance()->DrawStringWithOutline("main", std::string("チュートリアルなしで始める"), { startSelectX,0.0f }, kStartSelectFontSize, outline,
 		selectColor(kStartWithoutTutorial), TextAlign::kCenter, TextVerticalAlign::kMiddle);
+	
+	FontManager::GetInstance()->DrawStringWithOutline("main", std::string("戻る"), { startSelectX,100.0f }, kStartSelectFontSize, outline,
+		selectColor(kStartReturn), TextAlign::kCenter, TextVerticalAlign::kMiddle);
 
-	Renderer::GetInstance()->DrawSprite(
-		Transform::GetInitialValue({ 1.0f,1.0f ,1.0f }, { 0.0f,0.0f,0.0f }, { startSelectX,100.0f,0.0f }),
-		"ui_return", selectColor(kStartReturn));
+	//Renderer::GetInstance()->DrawSprite(
+	//	Transform::GetInitialValue({ 1.0f,1.0f ,1.0f }, { 0.0f,0.0f,0.0f }, { startSelectX,100.0f,0.0f }),
+	//	"ui_return", selectColor(kStartReturn));
 
 	fade_->Draw();
 }

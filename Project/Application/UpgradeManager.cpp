@@ -234,11 +234,13 @@ void UpgradeManager::ChangeUIActive() {
 
 		// 開いたフレームの入力(Space / A)で購入してしまわないように、離されるまで決定を無効にする.
 		isWaitDecideRelease_ = true;
+		SoundManager::GetInstance()->SoundPlay("snd_select", 1.0f, 1.0f, kSoundEffect);
 		break;
 	case UIState::kOpen:
 		// 閉じる : 下へ戻っていくEasingを始める(終わるまでゲームの時間は止めたまま).
 		uiState_ = UIState::kClosing;
 		uiEaseTimer_ = 0.0f;
+		SoundManager::GetInstance()->SoundPlay("snd_select", 1.0f, 1.0f, kSoundEffect);
 		break;
 	default:
 		// Easing中は切り替えない.
@@ -470,12 +472,12 @@ bool UpgradeManager::TriggerCancel() const {
 
 bool UpgradeManager::TriggerLock() const {
 	InputManager* input = InputManager::GetInstance();
-	return input->TriggerKey(DIK_Q) || input->TriggerPadButton(PadButtons::INPUT_X);
+	return input->TriggerKey(DIK_E) || input->TriggerPadButton(PadButtons::INPUT_X);
 }
 
 bool UpgradeManager::TriggerReroll() const {
 	InputManager* input = InputManager::GetInstance();
-	return input->TriggerKey(DIK_E) || input->TriggerPadButton(PadButtons::INPUT_R1);
+	return input->TriggerKey(DIK_R) || input->TriggerPadButton(PadButtons::INPUT_R1);
 }
 
 UpgradeName UpgradeManager::GetSelected() const {
@@ -522,6 +524,10 @@ void UpgradeManager::Update() {
 		return;
 	}
 
+	// カーソルが動いたか判定するために、移動前の位置を覚えておく.
+	const int preCursorRow = cursorRow_;
+	const int preCursorColumn = cursorColumn_;
+
 	// 左右 : 同じ段の中で移動(端で止まる).
 	const int columnCount = static_cast<int>(choices_[cursorRow_].size());
 	if (TriggerLeft() && cursorColumn_ > 0) {
@@ -548,21 +554,27 @@ void UpgradeManager::Update() {
 		moveRow(1);
 	}
 
+	if (cursorRow_ != preCursorRow || cursorColumn_ != preCursorColumn) {
+		SoundManager::GetInstance()->SoundPlay("snd_select", 1.0f, 1.0f, kSoundEffect);
+	}
+
 	// Space / Enter / A : 選択中の項目のレベルを1上げ、その枠をランダムな項目に置き換える.
 	if (!isWaitDecideRelease_ && TriggerDecide()) {
 		UpgradeName selected = GetSelected();
 		if (selected != UpgradeName::kCount && LevelUp(selected)) {
 			ReplaceChoice(static_cast<size_t>(cursorRow_), static_cast<size_t>(cursorColumn_));
+			SoundManager::GetInstance()->SoundPlay("snd_shine", 1.0f, 1.0f, kSoundEffect);
 		}
 	}
 
-	// Q / X : 選択中の枠のロックを切り替える.
+	// E / X : 選択中の枠のロックを切り替える.
 	if (TriggerLock() && GetSelected() != UpgradeName::kCount) {
 		std::vector<bool>& lock = locks_[cursorRow_];
 		lock[cursorColumn_] = !lock[cursorColumn_];
+		SoundManager::GetInstance()->SoundPlay("snd_drill", 1.0f, 1.0f, kSoundEffect);
 	}
 
-	// E / RB : ロックされていない枠を選び直す(ゴールドを消費).
+	// R / RB : ロックされていない枠を選び直す(ゴールドを消費).
 	if (TriggerReroll()) {
 		Reroll();
 	}
@@ -690,7 +702,7 @@ void UpgradeManager::Draw() {
 	const bool isPad = InputManager::GetInstance()->IsGamePadConnect();
 	const std::string shopGuide = isPad ?
 		std::string("選択 : 十字キー / Lスティック\n購入 : A    閉じる : B\nロック : X    リロール : RB") :
-		std::string("選択 : WASD / 矢印キー\n購入 : Space    閉じる : Esc\nロック : Q    リロール : E");
+		std::string("選択 : WASD / 矢印キー\n購入 : Space    閉じる : Esc\nロック : E    リロール : R");
 	font->DrawString(fontName, shopGuide,
 		{ descriptionPosition.x + padding.x, descriptionPosition.y + descriptionSize.y - padding.y },
 		shopGuideFontSize_, 6.0f, { 1.0f,1.0f,0.6f,1.0f }, TextAlign::kLeft, TextVerticalAlign::kBottom);

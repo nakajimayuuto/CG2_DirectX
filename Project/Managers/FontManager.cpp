@@ -25,10 +25,15 @@
 
 namespace {
 	// 生成ファイルのフォーマットバージョン(中身を変えたら上げる).
-	constexpr int kFormatVersion = 1;
+	constexpr int kFormatVersion = 2;
 
-	// グリフ間の余白(mipmapでのにじみ対策).
-	constexpr int kGlyphPadding = 4;
+	// アトラスは指定サイズ(pixelHeight)の何倍の大きさでラスタライズするか(文字のつぶれ対策).
+	// json内のサイズ・オフセット・送り幅は元のサイズ(pixelHeight)基準で書き出し、
+	// アトラス上の位置・大きさだけをこの倍率のピクセル単位で書き出す.
+	constexpr int kAtlasScale = 4;
+
+	// グリフ間の余白(mipmapでのにじみ対策). 倍率に合わせて広げる.
+	constexpr int kGlyphPadding = 4 * kAtlasScale;
 
 	void LogFont(const std::string& message) {
 		OutputDebugStringA(("[FontManager] " + message + "\n").c_str());
@@ -229,9 +234,12 @@ bool FontManager::LoadGenerated(FontData& font) {
 
 	float atlasWidth = json["atlasWidth"].get<float>();
 	float atlasHeight = json["atlasHeight"].get<float>();
+	// アトラスの倍率(x, y, w, h はこの倍率のピクセル単位).
+	float atlasScale = json.value("atlasScale", 1.0f);
 
 	font.glyphs.clear();
 	// [codePoint, x, y, w, h, offsetX, offsetY, advance].
+	// x, y, w, h : アトラス上のピクセル単位 / offset, advance : pixelHeight基準の単位.
 	for (const auto& g : json["glyphs"]) {
 		char32_t codePoint = static_cast<char32_t>(g[0].get<uint32_t>());
 		float x = g[1].get<float>();
@@ -242,7 +250,7 @@ bool FontManager::LoadGenerated(FontData& font) {
 		FontGlyph glyph;
 		glyph.uvLeftTop = { x / atlasWidth, y / atlasHeight };
 		glyph.uvRightBottom = { (x + w) / atlasWidth, (y + h) / atlasHeight };
-		glyph.size = { w, h };
+		glyph.size = { w / atlasScale, h / atlasScale };
 		glyph.offset = { g[5].get<float>(), g[6].get<float>() };
 		glyph.advance = g[7].get<float>();
 		font.glyphs[codePoint] = glyph;
@@ -623,7 +631,11 @@ bool FontManager::Bake(FontData& font) {
 		return false;
 	}
 
-	const float scale = stbtt_ScaleForPixelHeight(&info, font.pixelHeight);
+	// ラスタライズは元のサイズのkAtlasScale倍で行い、
+	// 描画で使う寸法(メトリクス)は元のサイズ基準に戻して書き出す.
+	const float atlasScaleF = static_cast<float>(kAtlasScale);
+	const float scale = stbtt_ScaleForPixelHeight(&info, font.pixelHeight * atlasScaleF);
+	const float metricScale = scale / atlasScaleF;
 
 	int ascent = 0, descent = 0, lineGap = 0;
 	stbtt_GetFontVMetrics(&info, &ascent, &descent, &lineGap);
@@ -653,7 +665,7 @@ bool FontManager::Bake(FontData& font) {
 		glyph.codePoint = c;
 		glyph.glyphIndex = glyphIndex;
 		stbtt_GetGlyphBitmapBox(&info, glyphIndex, scale, scale, &glyph.x0, &glyph.y0, &glyph.x1, &glyph.y1);
-		glyph.advance = static_cast<float>(advance) * scale;
+		glyph.advance = static_cast<float>(advance) * metricScale;
 		bakeGlyphs.push_back(glyph);
 	}
 
@@ -750,12 +762,13 @@ bool FontManager::Bake(FontData& font) {
 	json["fontFile"] = font.fontFilePath;
 	json["faceIndex"] = font.faceIndex;
 	json["pixelHeight"] = font.pixelHeight;
-	json["ascent"] = static_cast<float>(ascent) * scale;
-	json["descent"] = static_cast<float>(descent) * scale;
-	json["lineGap"] = static_cast<float>(lineGap) * scale;
-	json["lineHeight"] = static_cast<float>(ascent - descent + lineGap) * scale;
+	json["ascent"] = static_cast<float>(ascent) * metricScale;
+	json["descent"] = static_cast<float>(descent) * metricScale;
+	json["lineGap"] = static_cast<float>(lineGap) * metricScale;
+	json["lineHeight"] = static_cast<float>(ascent - descent + lineGap) * metricScale;
 	json["atlasWidth"] = atlasWidth;
 	json["atlasHeight"] = atlasHeight;
+	json["atlasScale"] = kAtlasScale;
 	json["characters"] = EncodeUtf8(std::u32string(font.requestedCharacters.begin(), font.requestedCharacters.end()));
 	json["extraCharacters"] = EncodeUtf8(std::u32string(font.extraCharacters.begin(), font.extraCharacters.end()));
 
@@ -764,7 +777,7 @@ bool FontManager::Bake(FontData& font) {
 		glyphs.push_back({
 			static_cast<uint32_t>(g.codePoint),
 			g.atlasX, g.atlasY, g.x1 - g.x0, g.y1 - g.y0,
-			g.x0, g.y0,
+			static_cast<float>(g.x0) / atlasScaleF, static_cast<float>(g.y0) / atlasScaleF,
 			g.advance });
 	}
 	json["glyphs"] = glyphs;

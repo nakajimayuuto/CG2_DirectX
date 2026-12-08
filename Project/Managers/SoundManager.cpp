@@ -18,6 +18,7 @@ void SoundManager::Initialize() {
 	sounds_.clear();
 	playSoundDatas_.clear();
 	soundOneTimeDatas_.clear();
+	playedSoundsThisFrame_.clear();
 
 	//SoundData soundData = SoundLoadWave("Resource/Alarm01.wav");
 	soundNum_ = 0;
@@ -27,6 +28,8 @@ void SoundManager::Initialize() {
 }
 
 void SoundManager::Update() {
+	// 新しいフレームなので、同じ効果音をまた鳴らせるようにする.
+	playedSoundsThisFrame_.clear();
 	DeleteDatas();
 }
 
@@ -380,6 +383,10 @@ void SoundManager::SoundPlay(const SoundData& soundData, float speed, float volu
 }
 
 void SoundManager::SoundPlay(const std::string& soundData, float speed, float volume, SoundType type) {
+	// このフレームで既に鳴らしていれば鳴らさない(同時に大量に鳴って音が割れるのを防ぐ).
+	if (!playedSoundsThisFrame_.insert(soundData).second) {
+		return;
+	}
 	//SoundData a = SoundManager::GetInstance()->GetSoundData(soundData);
 	SoundPlay(sounds_[soundData], speed, volume, type);
 }

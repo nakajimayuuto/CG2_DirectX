@@ -432,6 +432,9 @@
     <ClCompile Include="Application\HPGauge.cpp">
       <Filter>Application\HPGauge</Filter>
     </ClCompile>
+    <ClCompile Include="Application\CountdownBanner.cpp">
+      <Filter>Application\HPGauge</Filter>
+    </ClCompile>
     <ClCompile Include="Managers\DifficultyManager.cpp">
       <Filter>Managers\DifficultyManager</Filter>
     </ClCompile>
@@ -717,6 +720,9 @@
       <Filter>Managers\CollisionManager</Filter>
     </ClInclude>
     <ClInclude Include="Application\HPGauge.h">
+      <Filter>Application\HPGauge</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\CountdownBanner.h">
       <Filter>Application\HPGauge</Filter>
     </ClInclude>
     <ClInclude Include="Managers\DifficultyManager.h">

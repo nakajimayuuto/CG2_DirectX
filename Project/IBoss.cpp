@@ -19,6 +19,8 @@ void IBoss::TemplateBossInitialize(){
 	// 発狂タイマー(HPゲージのすぐ下に細いゲージで出す).
 	rageTimer_ = kRageTimeMax;
 	isRage_ = false;
+	rageUIHideTimer_ = 0.0f;
+	rageCountdown_.Reset();
 	rageGauge_ = std::make_unique<HPGauge>();
 	rageGauge_->Initialize(&rageTimer_, kRageTimeMax, { 800.0f,12.0f });
 	rageGauge_->SetPosition({ 0.0f,kRageGaugeY });
@@ -69,6 +71,10 @@ void IBoss::AttackFinished() {
 	currentAttackTimer_ = 0.0f; // 攻撃のタイマー.
 	kMaxAttackTimer = 0.0f; // 攻撃のタイマー最大値.
 	currentAttackPhase = 0; // 攻撃のフェーズ.
+
+	if (isRage_) {
+		attackRequest_ = Attacks::kLastJarona;
+	}
 }
 
 void IBoss::NextAttackPhase(float timerMax) {
@@ -100,7 +106,16 @@ void IBoss::RandomAttackSelect(uint32_t useAttackMax){
 }
 
 void IBoss::RageTimerUpdate() {
+	// カウントダウン表示(UIが出ている間だけ数える).
+	if (uiState_ != UIState::kHidden) {
+		rageCountdown_.Update(rageTimer_);
+	}
+
 	if (isRage_) {
+		// 発狂した後はゲージと文字をEasingで消していく.
+		if (rageUIHideTimer_ < kRageUIHideTime) {
+			rageUIHideTimer_ = (std::min)(rageUIHideTimer_ + DeltaTime::GetInstance()->GetGameTime(), kRageUIHideTime);
+		}
 		return;
 	}
 	rageTimer_ -= DeltaTime::GetInstance()->GetGameTime();
@@ -108,6 +123,7 @@ void IBoss::RageTimerUpdate() {
 		rageTimer_ = 0.0f;
 		// 発狂タイマーが0になった.
 		isRage_ = true;
+		rageUIHideTimer_ = 0.0f;
 	}
 }
 
@@ -145,17 +161,27 @@ void IBoss::DrawGauges() {
 	hpGauge_->SetScale({ scaleX,1.0f });
 	hpGauge_->Draw();
 
+	// 残り10秒からの1秒ごとのカウントダウン(画面中央).
+	rageCountdown_.Draw({ 0.0f,-100.0f }, { 1.0f,0.4f,0.9f });
+
 	// 発狂タイマー : upgradeTimerと同じく、ゲージの下に枠線付きの文字で残り時間を出す.
-	rageGauge_->SetScale({ scaleX,1.0f });
+	// 0になったらX軸のscaleと透明度をEasingさせて消す.
+	if (isRage_ && rageUIHideTimer_ >= kRageUIHideTime) {
+		return;
+	}
+	const float hideT = isRage_ ? Easing(1.0f, 0.0f, rageUIHideTimer_, kRageUIHideTime, EaseType::kEaseIn) : 1.0f;
+	const float rageAlpha = alpha * hideT;
+
+	rageGauge_->SetScale({ scaleX * hideT,1.0f });
 	rageGauge_->Draw();
 	const std::string text = isRage_ ?
 		std::string("強力な攻撃中！") :
 		std::format("強力な攻撃まで {}秒", static_cast<int>(std::ceil(rageTimer_)));
 	TextOutline outline;
 	outline.thickness = kRageTextOutlineThickness;
-	outline.color = { 0.0f,0.0f,0.0f,alpha };
+	outline.color = { 0.0f,0.0f,0.0f,rageAlpha };
 	FontManager::GetInstance()->DrawStringWithOutline("main", text, { 0.0f,kRageTextY }, 26.0f, outline,
-		{ 1.0f,0.6f,0.9f,alpha }, TextAlign::kCenter, TextVerticalAlign::kMiddle);
+		{ 1.0f,0.6f,0.9f,rageAlpha }, TextAlign::kCenter, TextVerticalAlign::kMiddle);
 }
 
 bool IBoss::WaitTimerFinish(){

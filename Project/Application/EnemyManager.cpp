@@ -19,6 +19,7 @@ void EnemyManager::Initialize() {
 		LightManager::GetInstance()->CreatePointLight(enemyLightNames_[i]);
 		LightData* light = LightManager::GetInstance()->GetLightData(enemyLightNames_[i]);
 		light->color = kEnemyLightColor;
+		light->intensity = 5.0f;
 		light->radius = kEnemyLightRadius;
 		light->isActive = false;
 	}

@@ -15,6 +15,9 @@ public:
 
 	void RotateInitialize();
 	void RotateUpdate();
+
+	void LastJaronaInitialize();
+	void LastJaronaUpdate();
 private:
 	void CallAttackInitialize(Attacks attack) override;
 	void CallAttackUpdate(Attacks attack) override;

@@ -68,7 +68,7 @@ void Player::Initialize() {
 	LightManager::GetInstance()->CreatePointLight("player_light");
 	LightManager::GetInstance()->GetLightData("player_light")->color = { 0.5f,0.5f,1.0f,1.0f };
 	LightManager::GetInstance()->GetLightData("player_light")->radius = 5.0f;
-	LightManager::GetInstance()->GetLightData("player_light")->intensity = 1.0f;
+	LightManager::GetInstance()->GetLightData("player_light")->intensity = 5.0f;
 
 	tutorialTimer_ = 0.0f;
 	levelUpCount_ = 0;
@@ -293,15 +293,16 @@ void Player::Update() {
 	colliderColor_ = { 0.5f,0.5f,1.0f,1.0f };
 
 	if (damageCoolTimer_ > 0.0f) {
-		
+		attackCollider_.SetActive(false);
 		damageCoolTimer_ -= DeltaTime::GetInstance()->GetGameTime();
-		damageCoolTimeRadius_ = Easing(attackCollider_.GetRadius(),0.0f,damageCoolTimer_,kDamageCoolTime,EaseType::kConstant);
-		damageCoolTimeColor_.SetColorWithoutAlpha(Easing(kGrazeRingColor,kGrazeDeactiveColor, damageCoolTimer_, kDamageCoolTime, EaseType::kEaseOut),1.0f);
+		damageCoolTimeRadius_ = Easing(attackCollider_.GetRadius(), 0.0f, damageCoolTimer_, kDamageCoolTime, EaseType::kConstant);
+		damageCoolTimeColor_.SetColorWithoutAlpha(Easing(kGrazeRingColor, kGrazeDeactiveColor, damageCoolTimer_, kDamageCoolTime, EaseType::kEaseOut), 1.0f);
 		if (damageCoolTimer_ <= 0.0f) {
 			damageCoolTimer_ = 0.0f;
 		}
 	} else {
-		damageCoolTimeColor_.SetColorWithoutAlpha(kGrazeRingColor,1.0f);
+		attackCollider_.SetActive(true);
+		damageCoolTimeColor_.SetColorWithoutAlpha(kGrazeRingColor, 1.0f);
 		damageCoolTimeRadius_ = attackCollider_.GetRadius();
 	}
 
@@ -376,7 +377,7 @@ void Player::BehaviorRootUpdate() {
 		if (UpgradeManager::GetInstance()->GetLevel(UpgradeName::kGrazeHeal) != 0) {
 			currentHP_ += static_cast<float>(attackCollider_.GetDamageType())
 				* kGrazeHealPercent;
-				//* UpgradeManager::GetInstance()->GetRate(UpgradeName::kHealIncreesed);
+			//* UpgradeManager::GetInstance()->GetRate(UpgradeName::kHealIncreesed);
 		}
 		attackCollider_.SetDamageType(0);
 	}
@@ -387,6 +388,7 @@ void Player::BehaviorRootUpdate() {
 	}
 
 	if (preHP != currentHP_) {
+		currentHP_ = std::min(currentHP_,preHP + (maxHP_ * 0.05f));
 		Transform healTransform = transform_;
 		healTransform.translate += Random::GetInstance()->RandomVector3(-Vector3(colliderSize_.x / 2.0f, 0.5f, colliderSize_.z / 2.0f), Vector3(colliderSize_.x / 2.0f, 0.5f, colliderSize_.z / 2.0f));
 		healTransform.translate.y += 1.5f;
@@ -1080,11 +1082,11 @@ void Player::Draw() {
 	DrawCollider();
 	Renderer::GetInstance()->SetLightingType(LightingType::kNone);
 	Renderer::GetInstance()->DrawRing(
-		Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { Radian(90.0f),0.0f,0.0f }, Vector3(transform_.GetWorldPosition().x,0.01f, transform_.GetWorldPosition().z)),
+		Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { Radian(90.0f),0.0f,0.0f }, Vector3(transform_.GetWorldPosition().x, 0.01f, transform_.GetWorldPosition().z)),
 		attackCollider_.GetRadius(), attackCollider_.GetRadius() - 0.1f, "white_template", damageCoolTimeColor_
 	);
 	Renderer::GetInstance()->DrawRing(
-		Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { Radian(90.0f),0.0f,0.0f }, Vector3(transform_.GetWorldPosition().x,0.01f, transform_.GetWorldPosition().z)),
+		Transform::GetInitialValue({ 1.0f,1.0f,1.0f }, { Radian(90.0f),0.0f,0.0f }, Vector3(transform_.GetWorldPosition().x, 0.01f, transform_.GetWorldPosition().z)),
 		damageCoolTimeRadius_, damageCoolTimeRadius_ - 0.1f, "white_template", damageCoolTimeColor_
 	);
 	Renderer::GetInstance()->SetLightingType(LightingType::kHalfLambert);
@@ -1128,7 +1130,7 @@ void Player::OnCollision([[maybe_unused]] Collider* other) {
 	if (damageCoolTimer_ <= 0.0f) {
 		currentHP_ -= (other->GetDamage() * DifficultyManager::GetInstance()->GetDamageMagnification());
 
-		DeltaTime::GetInstance()->SetHitStop(std::min(other->GetDamage() / maxHP_,0.5f));
+		DeltaTime::GetInstance()->SetHitStop(std::min(other->GetDamage() / maxHP_, 0.5f));
 		//if (other->GetDamageCoolTime() == -1.0f) {
 		//	damageCoolTimer_ = 3.0f;
 		//} else {
