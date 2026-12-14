@@ -7,6 +7,7 @@ ProjectileManager* ProjectileManager::GetInstance() {
 }
 
 void ProjectileManager::Initialize() {
+	absorbedBulletCount_ = 0;
 	bullets.clear();
 	pendingBullets_.clear();
 	isUpdatingBullets_ = false;
@@ -355,7 +356,9 @@ void Bullet::OnCollision(Collider* other) {
 	damageCoolTimer_ = damageCoolTimeMax_;
 
 	if (currentHP_ <= 0.0f) {
+		// かすり続けて弾を吸収した.
 		isActive_ = false;
+		ProjectileManager::GetInstance()->AddAbsorbedBulletCount();
 		exp += static_cast<uint32_t>(damage_ * 5.0f);
 		other->SetDamageType(exp);
 		for (uint32_t i = 0; i < 15; i++) {
@@ -376,6 +379,7 @@ void Bullet::PlayerInitialize() {
 	emitter_ = std::make_unique<Emitter>();
 	emitter_->Initialize(transform_, 1, 0.1f);
 	emitter_->SetParticle(ParticleManager::GetInstance()->GetParticles("cross"));
+	model_.ChangeTexture(TextureManager::GetInstance()->GetTextureInfo("player_crystal"));
 	transform_.rotate.y = std::atan2(velocity_.x, velocity_.z);
 	baseSpeed_ = velocity_.Length();
 	speed_ = baseSpeed_;

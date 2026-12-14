@@ -52,6 +52,8 @@ void Application::LoadDatas(){
 	DialogBoxManager::GetInstance()->LoadDialogBox("default", "Resources/dialog_box/dialog_box_template.png");
 	DialogBoxManager::GetInstance()->SetFont("main", 18.0f);
 	TextureManager::GetInstance()->RegisterTexture("sky_box_test", "Resources/SkyBoxTest/rostock_laage_airport_4k.dds");
+	TextureManager::GetInstance()->RegisterTexture("player_crystal", "Resources/Bullet/player_crystal.png");
+	ModelManager::GetInstance()->RegisterModel("coin", "Resources/Coin", "coin.obj");
 
 
 	ModelManager::GetInstance()->RegisterModel("grazer", "Resources/Grazer", "boss_grazer.obj");

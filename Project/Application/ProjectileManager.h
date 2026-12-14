@@ -260,7 +260,12 @@ public:
 	void CreateExplode(const Transform& transform, float radius, CollisionAttributeName colliderName, float damage, float damageCoolTime);
 
 	void CreateTutorialObstacle(const Vector3& position, TutorialObstaclesType type);
+
+	// かすり続けて吸収した(HPを0にした)敵の弾の数. Initializeで0に戻る.
+	uint32_t GetAbsorbedBulletCount() const { return absorbedBulletCount_; };
+	void AddAbsorbedBulletCount() { absorbedBulletCount_++; };
 private:
+	uint32_t absorbedBulletCount_ = 0;
 	Vector2 fieldRange_;
 	std::vector<std::unique_ptr<Bullet>> bullets;
 	std::vector<std::unique_ptr<Bullet>> pendingBullets_; // bulletsのUpdate中に生成された弾(ループ後にbulletsへ合流).

@@ -12,8 +12,9 @@ public:
 
 	void SetIsActive(bool isActive) { isActive_ = isActive; };
 
-	// HPに関係なく倒す(財貨は落とさない). チュートリアルなどで使う.
-	void Kill();
+	// HPに関係なく倒す. チュートリアルなどで使う.
+	// isDropGold が true ならHPで倒した時と同じように財貨を落とす.
+	void Kill(bool isDropGold = false);
 
 	bool GetIsBoss() { return isBoss_; };
 

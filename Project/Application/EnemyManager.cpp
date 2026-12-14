@@ -129,6 +129,21 @@ void EnemyManager::SpawnEnemy(const Vector3 position, EnemyType type) {
 		enemy->SetPosition(position);
 		enemy->SetFieldRange(fieldRange_);
 		break;
+	case EnemyType::kTutorialSlowGrazer:
+	{
+		// 吸収練習用 : 通常より遅い弾をゆっくり撃つ.
+		std::unique_ptr<TutorialGrazeEnemy> slowGrazer = std::make_unique<TutorialGrazeEnemy>();
+		slowGrazer->Initialize();
+		slowGrazer->SetBulletSpeed(TutorialGrazeEnemy::kSlowBulletSpeed);
+		slowGrazer->SetShotInterval(TutorialGrazeEnemy::kSlowShotIntervalTime);
+		if (targetTransform_) {
+			slowGrazer->SetTargetTransform(targetTransform_);
+		}
+		slowGrazer->SetPosition(position);
+		slowGrazer->SetFieldRange(fieldRange_);
+		enemy = std::move(slowGrazer);
+		break;
+	}
 	default:
 		enemy = std::make_unique<ShotEnemy>();
 		enemy->Initialize();
@@ -234,10 +249,10 @@ void EnemyManager::DisableEnemyLights() {
 	}
 }
 
-void EnemyManager::KillAllEnemies() {
+void EnemyManager::KillAllEnemies(bool isDropGold) {
 	// 次のUpdateで非アクティブな敵がリストから消える.
 	for (auto& enemy : enemies_) {
-		enemy->Kill();
+		enemy->Kill(isDropGold);
 	}
 }
 
@@ -268,14 +283,14 @@ void GoldEntity::OnCollision(Collider* other) {
 	//if (UpgradeManager::GetInstance()->GetLevel(UpgradeName::kEnemyLevelUp) != 0) {
 	//	goldAmount = (10 * UpgradeManager::GetInstance()->GetLevel(UpgradeName::kEnemyLevelUp));
 	//}
-	UpgradeManager::GetInstance()->AddGold(GoldType::kGold, goldAmount);
+	UpgradeManager::GetInstance()->AddGold(GoldType::kGold, goldAmount * 10);
 	isActive_ = false;
 }
 
 void GoldEntity::Initialize() {
 	isActive_ = true;
 	transform_.Initialize();
-	transform_.scale = { 0.1f,0.1f,0.1f };
+	transform_.scale = { 0.5f,0.5f,0.5f };
 
 	collisionAttribute_ = CollisionManager::GetInstance()->GetCollisionAttribute(CollisionAttributeName::kCollisionGold);
 	collisionMask_ =
@@ -283,6 +298,12 @@ void GoldEntity::Initialize() {
 
 	baseMaxSpeed_ = 1.0f;
 	currentSpeed_ = 0.0f;
+
+	modelTransform_.Initialize();
+	modelTransform_.translate.y = 0.5f;
+	modelTransform_.rotate.y = 0.0f;
+	modelTransform_.SetParent(&transform_);
+	model_.Initialize("coin");
 }
 
 void GoldEntity::Update() {
@@ -298,8 +319,10 @@ void GoldEntity::Update() {
 
 	velocity_ = direction_ * currentSpeed_;
 	transform_.translate += velocity_ * DeltaTime::GetInstance()->GetGameTime();
+	modelTransform_.rotate.y += Radian(180.0f) * DeltaTime::GetInstance()->GetGameTime();
 }
 
 void GoldEntity::Draw() {
-	Renderer::GetInstance()->DrawSphere(transform_, "white_template", { 1.0f,1.0f,0.0f,1.0f });
+	model_.Draw(modelTransform_,false);
+	//Renderer::GetInstance()->DrawModel(modelTransform_, "white_template", { 1.0f,1.0f,0.0f,1.0f });
 }

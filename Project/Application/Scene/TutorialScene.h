@@ -27,7 +27,11 @@ public:
 	enum class TutorialStep {
 		kMove,        // 「うごいてみよう！」     : 移動のみ可能. 一定距離移動したら次へ.
 		kAttack,      // 「攻撃してみよう！」     : ショット解禁. 的の敵を倒したら次へ.
-		kGraze,       // 「弾にかすってみよう！」 : 無敵の敵が弾を撃つ. EXPが最大になったら次へ.
+		kGoldExplain, // 説明 : 敵を倒すとゴールドを落とす. 決定ボタンで次へ.
+		kGraze,       // 「弾にかすってみよう！」 : 無敵の敵が弾を1発ずつ撃つ. EXPが最大になったら次へ.
+		kLevelPointExplain, // 説明 : 緑のゲージがたまるとレベルポイントがもらえる. 決定ボタンで次へ.
+		kAbsorb,      // 「弾を吸収してみよう！」 : 無敵の敵が遅い弾を撃つ. かすり続けて弾を吸収したら次へ.
+		kAbsorbExplain, // 説明 : 吸収すると通常の5倍EXPがもらえる. 決定ボタンで次へ.
 		kShopOpen,    // 「ショップを開いてみよう！」: ショップを開いたら次へ.
 		kShopExplain, // ショップの説明 : 今は処理なしで次へ.
 		kFinish,      // チュートリアル終了 : 決定ボタンでGameSceneへ.
@@ -63,8 +67,18 @@ private:
 	void StepAttackInitialize();
 	void StepAttackUpdate();
 
+	// 説明だけを出す段階(kGoldExplain / kLevelPointExplain / kAbsorbExplain)の共通処理.
+	// 少し待ってから決定ボタンで次の段階へ進む.
+	void StepExplainInitialize();
+	void StepExplainUpdate();
+	// 説明だけを出す段階か.
+	bool IsExplainStep(TutorialStep step) const;
+
 	void StepGrazeInitialize();
 	void StepGrazeUpdate();
+
+	void StepAbsorbInitialize();
+	void StepAbsorbUpdate();
 
 	void StepShopOpenInitialize();
 	void StepShopOpenUpdate();
@@ -162,6 +176,21 @@ private:
 	uint32_t startLevelUpCount_ = 0;
 
 	/*=============================================================
+	説明の段階(kGoldExplain / kLevelPointExplain).
+	=============================================================*/
+	// 説明が出てから決定を受け付けるまでの時間(秒). 読まずに飛ばさないようにする.
+	static inline const float kExplainInputDelay = 0.75f;
+
+	/*=============================================================
+	kAbsorb.
+	=============================================================*/
+	static inline const Vector3 kAbsorbEnemyPosition = { 0.0f,0.0f,4.0f };
+	// この数だけ弾を吸収したらクリア.
+	static inline const uint32_t kAbsorbClearCount = 1;
+	// kAbsorb開始時に吸収済みだった弾の数.
+	uint32_t startAbsorbedBulletCount_ = 0;
+
+	/*=============================================================
 	kFinish.
 	=============================================================*/
 	// 終了UIが出てから決定を受け付けるまでの時間(秒). 誤操作で飛ばさないようにする.
@@ -182,6 +211,8 @@ private:
 	Vector2 hintBoxPosition_ = { -320.0f,-252.0f };  // 操作説明の枠の左上.
 	Vector2 hintBoxSize_ = { 640.0f,56.0f };
 	float hintFontSize_ = 26.0f;
+
+	Vector2 explainBoxSize_ = { 640.0f,120.0f };     // 説明の段階での操作説明の枠(複数行を出すので大きくする).
 
 	Vector2 clearTextPosition_ = { 0.0f,-150.0f };   // 「クリア！」の中心.
 	float clearFontSize_ = 56.0f;

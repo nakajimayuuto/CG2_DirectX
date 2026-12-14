@@ -127,7 +127,11 @@ void TutorialScene::Update() {
 		switch (currentStep_) {
 		case TutorialStep::kMove:        StepMoveUpdate();        break;
 		case TutorialStep::kAttack:      StepAttackUpdate();      break;
+		case TutorialStep::kGoldExplain: StepExplainUpdate();     break;
 		case TutorialStep::kGraze:       StepGrazeUpdate();       break;
+		case TutorialStep::kLevelPointExplain: StepExplainUpdate(); break;
+		case TutorialStep::kAbsorb:      StepAbsorbUpdate();      break;
+		case TutorialStep::kAbsorbExplain: StepExplainUpdate();   break;
 		case TutorialStep::kShopOpen:    StepShopOpenUpdate();    break;
 		case TutorialStep::kShopExplain: StepShopExplainUpdate(); break;
 		case TutorialStep::kFinish:      StepFinishUpdate();      break;
@@ -194,7 +198,11 @@ void TutorialScene::ChangeStep(TutorialStep step) {
 	switch (currentStep_) {
 	case TutorialStep::kMove:        StepMoveInitialize();        break;
 	case TutorialStep::kAttack:      StepAttackInitialize();      break;
+	case TutorialStep::kGoldExplain: StepExplainInitialize();     break;
 	case TutorialStep::kGraze:       StepGrazeInitialize();       break;
+	case TutorialStep::kLevelPointExplain: StepExplainInitialize(); break;
+	case TutorialStep::kAbsorb:      StepAbsorbInitialize();      break;
+	case TutorialStep::kAbsorbExplain: StepExplainInitialize();   break;
 	case TutorialStep::kShopOpen:    StepShopOpenInitialize();    break;
 	case TutorialStep::kShopExplain: StepShopExplainInitialize(); break;
 	case TutorialStep::kFinish:      StepFinishInitialize();      break;
@@ -276,8 +284,40 @@ void TutorialScene::StepAttackUpdate() {
 }
 
 /// ------------------------------------------------------------
+/// kGoldExplain       : 「ゴールドを落とした！」     (kAttackの後)
+/// kLevelPointExplain : 「レベルポイントをゲット！」 (kGrazeの後)
+/// kAbsorbExplain     : 「吸収でEXP5倍！」         (kAbsorbの後)
+/// 説明を出すだけの段階. kExplainInputDelay 秒たったら決定ボタンで次へ.
+/// 説明の文章は GetStepTitle / GetStepHint で変更できる.
+/// ------------------------------------------------------------
+void TutorialScene::StepExplainInitialize() {
+	// 説明中も動けるようにしておく(落ちたゴールドを拾えるように).
+	// 決定ボタン(Space / A)でショップが開かないように、ショップは使えなくする.
+	player_->SetTutorialUsableMove(true);
+	player_->SetTutorialUsableShot(true);
+	player_->SetTutorialUsableShop(false);
+}
+
+void TutorialScene::StepExplainUpdate() {
+	if (stepTimer_ < kExplainInputDelay) {
+		return;
+	}
+
+	// 決定ボタンで次の段階へ(説明なので「クリア！」は出さない).
+	if (TriggerDecide()) {
+		ChangeStep(static_cast<TutorialStep>(static_cast<int>(currentStep_) + 1));
+	}
+}
+
+bool TutorialScene::IsExplainStep(TutorialStep step) const {
+	return step == TutorialStep::kGoldExplain ||
+		step == TutorialStep::kLevelPointExplain ||
+		step == TutorialStep::kAbsorbExplain;
+}
+
+/// ------------------------------------------------------------
 /// kGraze : 「弾にかすってみよう！」
-/// 止まって弾を撃つ無敵の敵を出す.
+/// 止まって弾を1発ずつ撃つ無敵の敵を出す.
 /// プレイヤーの currentEXP_ が maxEXP_ 以上になったらクリアし、敵は自動で倒す.
 /// ------------------------------------------------------------
 void TutorialScene::StepGrazeInitialize() {
@@ -302,8 +342,43 @@ void TutorialScene::StepGrazeUpdate() {
 
 	// currentEXP_ が maxEXP_ 以上になったらクリア.
 	if (player_->GetLevelUpCount() > startLevelUpCount_) {
-		// 無敵の敵はここで自動的に倒す.
-		EnemyManager::GetInstance()->KillAllEnemies();
+		// 無敵の敵はここで自動的に倒す(ゴールドは落とす).
+		EnemyManager::GetInstance()->KillAllEnemies(true);
+		ClearStep();
+	}
+}
+
+/// ------------------------------------------------------------
+/// kAbsorb : 「弾を吸収してみよう！」
+/// 通常より遅い弾を撃つ無敵の敵を出す.
+/// 弾にかすり続けると弾のHPが減り、0になると弾を吸収できる(Bullet::OnCollision).
+/// 弾を kAbsorbClearCount 発吸収したらクリアし、敵は自動で倒す.
+/// ------------------------------------------------------------
+void TutorialScene::StepAbsorbInitialize() {
+	player_->SetTutorialUsableMove(true);
+	player_->SetTutorialUsableShot(true);
+	player_->SetTutorialUsableShop(false);
+
+	// kGrazeで撃たれた速い弾が残っていると練習しづらいので消す.
+	ProjectileManager::GetInstance()->ClearAll();
+
+	EnemyManager::GetInstance()->SpawnEnemy(kAbsorbEnemyPosition, EnemyType::kTutorialSlowGrazer);
+
+	startAbsorbedBulletCount_ = ProjectileManager::GetInstance()->GetAbsorbedBulletCount();
+
+	// ここに「吸収」の解説文を出す処理を追加できる.
+	// 例 : 解説用のフラグ・タイマーをこの関数で初期化し、
+	//      DrawStepUI() の中で kAbsorb の時だけ解説のダイアログを描画する.
+}
+
+void TutorialScene::StepAbsorbUpdate() {
+	// ここに「吸収」の解説の進行(ページ送りなど)を追加できる.
+	// 解説を読み終えるまでクリアさせたくない場合は、下の判定の前で return する.
+
+	const uint32_t absorbedCount = ProjectileManager::GetInstance()->GetAbsorbedBulletCount() - startAbsorbedBulletCount_;
+	if (absorbedCount >= kAbsorbClearCount) {
+		// 無敵の敵はここで自動的に倒す(ゴールドは落とす).
+		EnemyManager::GetInstance()->KillAllEnemies(true);
 		ClearStep();
 	}
 }
@@ -444,7 +519,11 @@ std::string TutorialScene::GetStepTitle(TutorialStep step) const {
 	switch (step) {
 	case TutorialStep::kMove:        return "うごいてみよう！";
 	case TutorialStep::kAttack:      return "攻撃してみよう！";
+	case TutorialStep::kGoldExplain: return "ゴールドを落とした！";
 	case TutorialStep::kGraze:       return "弾にかすってみよう！";
+	case TutorialStep::kLevelPointExplain: return "レベルポイントをゲット！";
+	case TutorialStep::kAbsorb:      return "弾を吸収してみよう！";
+	case TutorialStep::kAbsorbExplain: return "吸収でEXP5倍！";
 	case TutorialStep::kShopOpen:    return "ショップを開いてみよう！";
 	case TutorialStep::kShopExplain: return "";
 	case TutorialStep::kFinish:      return "";
@@ -459,8 +538,17 @@ std::string TutorialScene::GetStepHint(TutorialStep step) const {
 		return isPad ? "Lスティックで移動" : "WASDで移動";
 	case TutorialStep::kAttack:
 		return isPad ? "Rスティックでねらって ZRでショット" : "マウスでねらって 左クリックでショット";
+	// 説明の段階は複数行で書ける(最後の行に「〜で次へ」を自動で付ける. DrawStepUI).
+	case TutorialStep::kGoldExplain:
+		return "敵を倒すとゴールドを落とす\nゴールドを拾うとショップで強化に使える";
+	case TutorialStep::kLevelPointExplain:
+		return "かすって左下の緑のゲージがたまると\nレベルポイントがもらえる";
+	case TutorialStep::kAbsorbExplain:
+		return "弾を吸収すると\nふつうにかするより5倍のEXPがもらえる";
 	case TutorialStep::kGraze:
 		return isPad ? "Lスティックで弾の近くを通るとEXPがたまる" : "WASDで弾の近くを通るとEXPがたまる";
+	case TutorialStep::kAbsorb:
+		return "弾の近くにい続けると弾を吸収できる";
 	case TutorialStep::kShopOpen:
 		return isPad ? "Aボタンでショップを開く" : "Spaceキーでショップを開く";
 	default:
@@ -484,7 +572,17 @@ void TutorialScene::DrawStepUI() {
 
 	// 操作説明.
 	const std::string hint = GetStepHint(currentStep_);
-	if (!hint.empty()) {
+	if (IsExplainStep(currentStep_)) {
+		// 説明の段階 : 複数行の説明と、次へ進む操作を出す.
+		const bool isPad = InputManager::GetInstance()->IsGamePadConnect();
+		std::string text = hint + "\n";
+		// 決定を受け付けるまでは「次へ」を出さない.
+		if (stepTimer_ >= kExplainInputDelay) {
+			text += isPad ? "Aボタンで次へ" : "Spaceキーで次へ";
+		}
+		dialog->SetFontSize(hintFontSize_);
+		dialog->DrawDialogBox(hintBoxPosition_, explainBoxSize_, text, 4.0f, { 1.0f,1.0f,0.6f,1.0f }, { 0.0f,0.0f,0.0f,1.0f });
+	} else if (!hint.empty()) {
 		dialog->SetFontSize(hintFontSize_);
 		dialog->DrawDialogBox(hintBoxPosition_, hintBoxSize_, hint, { 1.0f,1.0f,0.6f,1.0f }, { 0.0f,0.0f,0.0f,1.0f });
 	}

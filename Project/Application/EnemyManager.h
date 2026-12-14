@@ -26,7 +26,8 @@ protected:
 	Vector3 velocity_;
 
 	float lerpRotateY_;
-
+	Transform modelTransform_;
+	Model model_;
 	Transform* targetTransform_;
 private:
 	static inline const float kAccelerationFlame = 30.0f;
@@ -38,6 +39,7 @@ enum class EnemyType {
 	kShotEnemy,
 	kTutorialTarget, // チュートリアル専用 : 攻撃も移動もしない敵.
 	kTutorialGrazer, // チュートリアル専用 : 止まって撃つ無敵の敵.
+	kTutorialSlowGrazer, // チュートリアル専用 : 止まって遅い弾を撃つ無敵の敵(吸収練習用).
 };
 
 enum class BossType {
@@ -67,8 +69,11 @@ public:
 	// 生きている敵の数.
 	size_t GetEnemyCount() const { return enemies_.size(); };
 
-	// 全ての敵を倒す(財貨は落とさない).
-	void KillAllEnemies();
+	// 全ての敵を倒す. isDropGold が true なら財貨を落とす.
+	void KillAllEnemies(bool isDropGold = false);
+
+	// フィールドに残っている財貨の数.
+	size_t GetGoldCount() const { return golds_.size(); };
 
 	// 全ての敵と財貨をその場で消す(撃破されたボスは残す). ボス撃破演出の開始時に使う.
 	void ClearAllEnemies();

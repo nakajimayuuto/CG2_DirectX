@@ -42,9 +42,9 @@ void IEnemy::OnCollision(Collider* other) {
 
 	if (currentHP_ <= 0.0f) {
 		isActive_ = false;
-		for (uint32_t i = 0; i < goldAmount; i++) {
-			EnemyManager::GetInstance()->SpawnGold(transform_.GetWorldPosition() + (Random::GetInstance()->RandomCircleVector3({ 100.0f,0.0f,100.0f }) / 100.0f));
-		}
+		//for (uint32_t i = 0; i < goldAmount; i++) {
+		EnemyManager::GetInstance()->SpawnGold(transform_.GetWorldPosition() + (Random::GetInstance()->RandomCircleVector3({ 100.0f,0.0f,100.0f }) / 100.0f));
+		//}
 
 		for (uint32_t i = 0; i < 30; i++) {
 			ParticleManager::GetInstance()->SpawnParticles("death_cross", transform_.GetWorldPosition());
@@ -54,16 +54,19 @@ void IEnemy::OnCollision(Collider* other) {
 			UpgradeManager::GetInstance()->AddPlayerHeal(
 				(UpgradeManager::GetInstance()->GetRate(UpgradeName::kHPAbsorption) - 1.0f)
 				* maxHP_);
-				//* UpgradeManager::GetInstance()->GetRate(UpgradeName::kHealIncreesed));
+			//* UpgradeManager::GetInstance()->GetRate(UpgradeName::kHealIncreesed));
 		}
 	}
 }
 
-void IEnemy::Kill() {
+void IEnemy::Kill(bool isDropGold) {
 	if (!isActive_) {
 		return;
 	}
 	isActive_ = false;
+	if (isDropGold) {
+		EnemyManager::GetInstance()->SpawnGold(transform_.GetWorldPosition() + (Random::GetInstance()->RandomCircleVector3({ 100.0f,0.0f,100.0f }) / 100.0f));
+	}
 	for (uint32_t i = 0; i < 30; i++) {
 		ParticleManager::GetInstance()->SpawnParticles("death_cross", transform_.GetWorldPosition());
 	}
@@ -142,7 +145,7 @@ void IEnemy::ShotUpdate() {
 	}
 }
 
-void IEnemy::GrazeTimerUpdate(){
+void IEnemy::GrazeTimerUpdate() {
 	if (damageCoolTimer_ > 0.0f) {
 		damageCoolTimer_ -= DeltaTime::GetInstance()->GetGameTime();
 		if (damageCoolTimer_ <= 0.0f) {
@@ -190,7 +193,7 @@ void IEnemy::TemplateInitialize() {
 	isBoss_ = false;
 }
 
-void IEnemy::ClampFieldRange(){
+void IEnemy::ClampFieldRange() {
 	const float halfX = (std::max)(fieldRange_.x * 0.5f - (colliderRadius_ * 0.5f), 0.0f);
 	const float halfZ = (std::max)(fieldRange_.y * 0.5f - (colliderRadius_ * 0.5f), 0.0f);
 
