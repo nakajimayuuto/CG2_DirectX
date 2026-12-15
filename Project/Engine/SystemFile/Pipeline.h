@@ -74,7 +74,7 @@ public:
 	/// <returns></returns>
 	PipelineData PipelineCreate(BlendMode blendMode,ShaderType shaderType, D3D12_DEPTH_WRITE_MASK depthMask, D3D12_FILTER usingFilter, D3D12_CULL_MODE cullMode);
 	
-	PipelineData PostEffectPipelineCreate(BlendMode blendMode,ShaderType shaderType, D3D12_DEPTH_WRITE_MASK depthMask, D3D12_FILTER usingFilter, D3D12_CULL_MODE cullMode);
+	PipelineData PostEffectPipelineCreate(BlendMode blendMode, PostEffect postEffect, D3D12_DEPTH_WRITE_MASK depthMask, D3D12_FILTER usingFilter, D3D12_CULL_MODE cullMode);
 	
 	PipelineData GetPSO(BlendMode blendMode,ShaderType shaderType);
 	PipelineData GetObject3dPSO(BlendMode blendMode) { return pipelineObject3d_[static_cast<uint32_t>(blendMode)]; };

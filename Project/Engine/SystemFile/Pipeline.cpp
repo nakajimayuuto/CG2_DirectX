@@ -58,7 +58,7 @@ void Pipeline::PostEffectShaderCompile(std::wstring filePath, PostEffect postEff
 		break;
 	case kOnlyPS:
 		shaderBlobPostEffect[static_cast<size_t>(postEffect)].type = type;
-		shaderBlobPostEffect[static_cast<size_t>(postEffect)].shaderBlob.pixelShaderBlob = CompileShader(kPostEffectFilePath + filePath + L".VP.hlsl", L"ps_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
+		shaderBlobPostEffect[static_cast<size_t>(postEffect)].shaderBlob.pixelShaderBlob = CompileShader(kPostEffectFilePath + filePath + L".PS.hlsl", L"ps_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
 		break;
 	case kAll:
 		shaderBlobPostEffect[static_cast<size_t>(postEffect)].type = type;
@@ -200,8 +200,9 @@ PipelineData Pipeline::PipelineCreate(BlendMode blendMode, ShaderType shaderType
 	return pipeline;
 }
 
-PipelineData Pipeline::PostEffectPipelineCreate(BlendMode blendMode, ShaderType shaderType, D3D12_DEPTH_WRITE_MASK depthMask, D3D12_FILTER usingFilter, D3D12_CULL_MODE cullMode) {
+PipelineData Pipeline::PostEffectPipelineCreate(BlendMode blendMode,PostEffect postEffect, D3D12_DEPTH_WRITE_MASK depthMask, D3D12_FILTER usingFilter, D3D12_CULL_MODE cullMode) {
 	// DepthStencilStateの設定.
+	ShaderType shaderType = ShaderType::kPostEffects;
 	D3D12_DEPTH_STENCIL_DESC depthStencilDesc{};
 	depthStencilDesc = CreateDepthStencilDesc(depthMask, shaderType);
 
@@ -294,7 +295,7 @@ PipelineData Pipeline::PostEffectPipelineCreate(BlendMode blendMode, ShaderType 
 
 	// Shaderをコンパイルする.
 	ShaderBlobs shaderBlobs;
-	SelectShaderBlobs(shaderBlobs, shaderType);
+	SelectPostEffectBlobs(shaderBlobs,);
 
 	// 【PSO】
 	graphicsPipelineStateDesc.pRootSignature = pipeline.rootSignature.Get(); // RootSignature.
