@@ -406,7 +406,7 @@ void Player::BehaviorRootUpdate() {
 	if (currentEXP_ >= maxEXP_) {
 		levelUpCount_++;
 		currentEXP_ = 0;
-		maxEXP_ = static_cast<float>(static_cast<int>(maxEXP_ * 1.5f));
+		maxEXP_ = static_cast<float>(static_cast<int>(maxEXP_ * 1.25f));
 		expGauge_->ChangeMax(maxEXP_);
 		UpgradeManager::GetInstance()->AddGold(GoldType::kXP, 1);
 	}

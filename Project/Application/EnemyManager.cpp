@@ -52,8 +52,8 @@ void EnemyManager::Update() {
 
 	// 生きている敵の位置にライトを置く(弾のライトと同じ仕組み. 弾と同じくDebugでは点けない).
 	DisableEnemyLights();
-#ifndef _DEBUG
 	uint32_t lightIndex = 0;
+#ifndef _DEBUG
 	for (auto& enemy : enemies_) {
 		if (lightIndex >= enemyLightNames_.size()) {
 			break;
@@ -61,6 +61,7 @@ void EnemyManager::Update() {
 		LightData* light = LightManager::GetInstance()->GetLightData(enemyLightNames_[lightIndex]);
 		light->position = enemy->GetWorldPosition() + Vector3(0.0f, 1.0f, 0.0f);
 		light->radius = enemy->GetIsBoss() ? kBossLightRadius : kEnemyLightRadius;
+		light->color = kEnemyLightColor;
 		light->isActive = true;
 		lightIndex++;
 	}
@@ -69,6 +70,20 @@ void EnemyManager::Update() {
 	for (auto& gold : golds_) {
 		gold->Update();
 	}
+
+#ifndef _DEBUG
+	for (auto& gold : golds_) {
+		if (lightIndex >= enemyLightNames_.size()) {
+			break;
+		}
+		LightData* light = LightManager::GetInstance()->GetLightData(enemyLightNames_[lightIndex]);
+		light->position = gold->GetWorldPosition() + Vector3(0.0f, 1.0f, 0.0f);
+		light->radius = kEnemyLightRadius;
+		light->color = {1.0f,1.0f,0.5f,1.0f};
+		light->isActive = true;
+		lightIndex++;
+	}
+#endif // _DEBUG
 
 	for (auto it = golds_.begin(); it != golds_.end(); ) {
 		if (!(*it)->GetIsActive()) {
@@ -200,6 +215,10 @@ void EnemyManager::SpawnUpdate() {
 		Vector3 spawnDir;
 		Vector3 newPos;
 		for (uint32_t i = 0; i < baseEnemySpawnAmount_ + static_cast<uint32_t>(UpgradeManager::GetInstance()->GetPercent(UpgradeName::kEnemySpawnMax)); i++) {
+			if (enemies_.size() >= kEnemyMax_) {
+				break;
+			}
+			
 			while (true) {
 				randomDir = Radian(Random::GetInstance()->RandomFloat(0.0f, 359.0f));
 				spawnDir = { RadianToVector(randomDir).x,0.0f,RadianToVector(randomDir).y };

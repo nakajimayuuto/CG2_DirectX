@@ -27,6 +27,7 @@ void BossGrazer::CallAttackUpdate(Attacks attack) {
 void BossGrazer::Initialize() {
 	TemplateBossInitialize();
 	waitTimeMax_ = 3.0f;
+	colliderRadius_ = 3.0f;
 }
 
 void BossGrazer::Update() {

@@ -49,8 +49,13 @@ void ProjectileManager::Update() {
 		bullet->Update();
 #ifndef _DEBUG
 		if (currentLightNum_ < kBulletLightMax_) {
+
 			LightManager::GetInstance()->SetLightPos(lightNames_[currentLightNum_], bullet->GetTransform().GetWorldPosition());
-			LightManager::GetInstance()->GetLightData(lightNames_[currentLightNum_])->color = { 1.0f,0.35f,0.35f,1.0f };
+			if (bullet->GetType() == BulletType::kPlayer) {
+				LightManager::GetInstance()->GetLightData(lightNames_[currentLightNum_])->color = { 0.5f,0.5f,1.0f,1.0f };
+			} else {
+				LightManager::GetInstance()->GetLightData(lightNames_[currentLightNum_])->color = { 1.0f,0.35f,0.35f,1.0f };
+			}
 			LightManager::GetInstance()->GetLightData(lightNames_[currentLightNum_])->intensity = 5.0f;
 			LightManager::GetInstance()->SetLightIsActive(lightNames_[currentLightNum_], true);
 			currentLightNum_++;

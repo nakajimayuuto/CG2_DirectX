@@ -116,4 +116,6 @@ private:
 	Transform* targetTransform_;
 
 	Vector2 fieldRange_ = {100.0f,100.0f};
+
+	static inline const uint32_t kEnemyMax_ = 30;
 };
