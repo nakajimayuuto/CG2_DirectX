@@ -58,17 +58,149 @@ void Pipeline::PostEffectShaderCompile(std::wstring filePath, PostEffect postEff
 		break;
 	case kOnlyPS:
 		shaderBlobPostEffect[static_cast<size_t>(postEffect)].type = type;
-		shaderBlobPostEffect[static_cast<size_t>(postEffect)].shaderBlob.pixelShaderBlob = CompileShader(kPostEffectFilePath + filePath + L".VS.hlsl", L"vs_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
+		shaderBlobPostEffect[static_cast<size_t>(postEffect)].shaderBlob.pixelShaderBlob = CompileShader(kPostEffectFilePath + filePath + L".VP.hlsl", L"ps_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
 		break;
 	case kAll:
 		shaderBlobPostEffect[static_cast<size_t>(postEffect)].type = type;
 		shaderBlobPostEffect[static_cast<size_t>(postEffect)].shaderBlob.vertexShaderBlob = CompileShader(kPostEffectFilePath + filePath + L".VS.hlsl", L"vs_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
-		shaderBlobPostEffect[static_cast<size_t>(postEffect)].shaderBlob.pixelShaderBlob = CompileShader(kPostEffectFilePath + filePath + L".VS.hlsl", L"vs_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
+		shaderBlobPostEffect[static_cast<size_t>(postEffect)].shaderBlob.pixelShaderBlob = CompileShader(kPostEffectFilePath + filePath + L".VP.hlsl", L"ps_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
 		break;
 	}
 }
 
 PipelineData Pipeline::PipelineCreate(BlendMode blendMode, ShaderType shaderType, D3D12_DEPTH_WRITE_MASK depthMask, D3D12_FILTER usingFilter, D3D12_CULL_MODE cullMode) {
+	// DepthStencilStateの設定.
+	D3D12_DEPTH_STENCIL_DESC depthStencilDesc{};
+	depthStencilDesc = CreateDepthStencilDesc(depthMask, shaderType);
+
+	/*=============================================================
+	PSO(どこに書けばいいかわからぬ).
+	=============================================================*/
+	// 【RootSignature作成】
+	D3D12_ROOT_SIGNATURE_DESC descriptionRootSignature{};
+	descriptionRootSignature.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+
+	// RootParameter作成。複数設定出来るので配列。
+	CreateRootParameters(descriptionRootSignature, shaderType);
+
+
+
+	// Samplerの設定.
+	CreateStaticSamplers(descriptionRootSignature, shaderType, usingFilter);
+
+	// シリアライズしてバイナリにする.
+	PipelineData pipeline;
+	Microsoft::WRL::ComPtr<ID3DBlob> signatureBlob = nullptr;
+	Microsoft::WRL::ComPtr<ID3DBlob> errorBlob = nullptr;
+	HRESULT hr = D3D12SerializeRootSignature(&descriptionRootSignature, D3D_ROOT_SIGNATURE_VERSION_1, &signatureBlob, &errorBlob);
+	if (FAILED(hr)) {
+		GameSystem::ExportLog(reinterpret_cast<char*>(errorBlob->GetBufferPointer()));
+		assert(false);
+	}
+	// バイナリを元に生成.
+	hr = GameSystem::GetInstance()->GetDevice()->CreateRootSignature(0, signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(), IID_PPV_ARGS(&pipeline.rootSignature));
+	assert(SUCCEEDED(hr));
+
+	D3D12_INPUT_LAYOUT_DESC inputLayoutDesc{};
+	inputLayoutDesc = CreateInputRayout(shaderType);
+
+	// 【BlendState設定】
+	D3D12_BLEND_DESC blendDesc{};
+	// RGBだけを書き込み、描画先のアルファ値は書き換えない(クリア時の1.0のまま).
+	// アルファを書き込むと、ImGui有効時にゲーム画面(RenderTexture)をImGui::Imageで表示した時に
+	// 画面そのものが半透明として合成され、半透明の画像が「透ける」のではなく「色が薄く」見えてしまうため.
+	// (オブジェクトの透明度はBlendState(SRC_ALPHA等)でRGBの合成に反映される).
+	blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_RED | D3D12_COLOR_WRITE_ENABLE_GREEN | D3D12_COLOR_WRITE_ENABLE_BLUE;
+	blendDesc.AlphaToCoverageEnable = FALSE;
+	blendDesc.IndependentBlendEnable = FALSE;
+	blendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
+	blendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
+	blendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
+	blendDesc.RenderTarget[0].BlendEnable = true;
+
+	switch (blendMode) {
+	case BlendMode::kNormal:
+		blendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
+		blendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+		blendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
+		break;
+	case BlendMode::kAdd:
+		blendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
+		blendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+		blendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
+		break;
+	case BlendMode::kSubtract:
+		blendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
+		blendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_REV_SUBTRACT;
+		blendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
+		break;
+	case BlendMode::kMultily:
+		blendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_ZERO;
+		blendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+		blendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_SRC_COLOR;
+		break;
+	case BlendMode::kScreen:
+		blendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_INV_DEST_COLOR;
+		blendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+		blendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
+		break;
+	default:
+		blendDesc.RenderTarget[0].BlendEnable = false;
+		blendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
+		blendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+		blendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
+		break;
+	}
+
+
+	// 【RasterizerStateの設定を行う】
+	D3D12_RASTERIZER_DESC rasterizerDesc{};
+	// 裏面(時計回り)を表示しない.
+	rasterizerDesc.CullMode = cullMode;
+	// 三角形の中を塗りつぶす.
+	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
+
+	// Shaderをコンパイルする.
+	ShaderBlobs shaderBlobs;
+	SelectShaderBlobs(shaderBlobs, shaderType);
+
+	// 【PSO】
+	graphicsPipelineStateDesc.pRootSignature = pipeline.rootSignature.Get(); // RootSignature.
+	graphicsPipelineStateDesc.InputLayout = inputLayoutDesc; // InputLayout.
+	graphicsPipelineStateDesc.VS = { shaderBlobs.vertexShaderBlob->GetBufferPointer(),shaderBlobs.vertexShaderBlob->GetBufferSize() }; // VertexShader.
+	graphicsPipelineStateDesc.PS = { shaderBlobs.pixelShaderBlob->GetBufferPointer(),shaderBlobs.pixelShaderBlob->GetBufferSize() }; // PixelShader.
+	graphicsPipelineStateDesc.BlendState = blendDesc; // BlendState.
+	graphicsPipelineStateDesc.RasterizerState = rasterizerDesc; // RasterizerState.
+	// 書き込むRTVの情報.
+	graphicsPipelineStateDesc.NumRenderTargets = 1;
+	graphicsPipelineStateDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+	// 利用するとトポロジ(形状)のタイプ。三角形.
+	if (shaderType == ShaderType::kLine) {
+		graphicsPipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE;
+	} else {
+		graphicsPipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+	}
+	// どのように画面に色を打ち込むかの設定 (気にしなくていい)
+	graphicsPipelineStateDesc.SampleDesc.Count = 1;
+	graphicsPipelineStateDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
+
+	// DepthStencilの設定.
+	graphicsPipelineStateDesc.DepthStencilState = depthStencilDesc;
+	if (shaderType == ShaderType::kFullScreen) {
+		graphicsPipelineStateDesc.DSVFormat = DXGI_FORMAT_UNKNOWN;
+	} else {
+		graphicsPipelineStateDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	}
+	// 実際に生成.
+	hr = GameSystem::GetInstance()->GetDevice()->CreateGraphicsPipelineState(&graphicsPipelineStateDesc, IID_PPV_ARGS(&pipeline.graphicsPipelineState));
+	assert(SUCCEEDED(hr));
+
+	GameSystem::GetInstance()->GetCommandList()->SetGraphicsRootSignature(pipeline.rootSignature.Get());
+	GameSystem::GetInstance()->GetCommandList()->SetPipelineState(pipeline.graphicsPipelineState.Get()); // PS0を設定.
+	return pipeline;
+}
+
+PipelineData Pipeline::PostEffectPipelineCreate(BlendMode blendMode, ShaderType shaderType, D3D12_DEPTH_WRITE_MASK depthMask, D3D12_FILTER usingFilter, D3D12_CULL_MODE cullMode) {
 	// DepthStencilStateの設定.
 	D3D12_DEPTH_STENCIL_DESC depthStencilDesc{};
 	depthStencilDesc = CreateDepthStencilDesc(depthMask, shaderType);
